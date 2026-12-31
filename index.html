@@ -35,7 +35,10 @@
   /* ---------- 데스크톱 사이드바 ---------- */
   #sidebar{width:248px;flex:none;background:var(--surface);border-right:1px solid var(--border-soft);
     height:100vh;position:sticky;top:0;display:flex;flex-direction:column;padding:20px 0;}
-  .sb-title{font-size:16px;font-weight:700;padding:0 20px 16px;color:var(--text);}
+  .sb-title{font-size:16px;font-weight:700;padding:0 20px 16px;color:var(--text);
+    display:flex;align-items:center;gap:10px;}
+  .sb-title img{height:22px;width:auto;flex:none;filter:invert(1) brightness(.75);}
+  .sb-title-txt{display:flex;flex-direction:column;}
   .sb-title .sub{display:block;font-size:10.5px;color:var(--faint);font-weight:500;margin-top:3px;}
   .sb-group{font-size:11.5px;color:var(--faint);padding:16px 20px 8px;font-weight:700;letter-spacing:.02em;}
   .sb-item{display:flex;align-items:center;gap:12px;padding:11px 16px;margin:2px 12px;cursor:pointer;
@@ -45,6 +48,9 @@
   .sb-item .ic{width:26px;height:26px;border-radius:9px;background:var(--surface-sunken);display:flex;
     align-items:center;justify-content:center;font-size:14px;flex:none;}
   .sb-item.active .ic{background:#fff;}
+  .sb-item .ic img,.bn-item .bn-ic img,.ms-item .ic img{width:20px;height:20px;object-fit:contain;
+    transition:transform .2s cubic-bezier(.34,1.56,.64,1);}
+  .sb-item:hover .ic img,.ms-item:hover .ic img{transform:scale(1.15) rotate(-5deg);}
   .sb-foot{margin-top:auto;padding:16px 20px 4px;font-size:12px;color:var(--faint);}
   .sb-foot a{color:var(--accent-dark);font-weight:600;}
 
@@ -329,7 +335,7 @@
       border-top:1px solid var(--border-soft);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom));}
     .bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;
       border-radius:12px;cursor:pointer;color:var(--muted);font-size:10.5px;font-weight:700;}
-    .bn-item .bn-ic{font-size:19px;}
+    .bn-item .bn-ic{font-size:19px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
     .bn-item.active{color:var(--accent-text);}
 
     /* 전체 메뉴 바텀시트 */
@@ -359,7 +365,7 @@
 </div>
 
 <div id="sidebar">
-  <div class="sb-title">🐴 나워뎁 업무 허브<span class="sub">실시간 구글시트 연동</span></div>
+  <div class="sb-title"><img src="nwd-logo.png" alt="NWD"><span class="sb-title-txt">나워뎁 업무 허브<span class="sub">실시간 구글시트 연동</span></span></div>
   <div class="sb-group">업무</div>
   <div class="sb-item active" data-ch="tasks" data-label="업무 통합관리"><span class="ic">📋</span> 업무 통합관리</div>
   <div class="sb-item" data-ch="daily" data-label="데일리 업무"><span class="ic">🗓</span> 데일리 업무</div>
@@ -482,6 +488,25 @@ const domObserver_ = new MutationObserver(muts => {
   }));
 });
 domObserver_.observe(document.body, {childList:true, subtree:true});
+
+/* ---------- 네비게이션 3D 아이콘 ---------- */
+const ICON3D = {
+  tasks:'Clipboard', daily:'Spiral%20calendar', schedule:'Calendar', handling:'Thread',
+  line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin'
+};
+function icon3dUrl_(name){
+  return `https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${name}/3D/${name.toLowerCase().replace(/%20/g,'_')}_3d.png`;
+}
+function apply3DIcons(){
+  document.querySelectorAll('[data-ch]').forEach(el => {
+    const name = ICON3D[el.dataset.ch];
+    if(!name) return;
+    const iconEl = el.querySelector('.ic, .bn-ic');
+    if(iconEl) iconEl.innerHTML = `<img src="${icon3dUrl_(name)}" alt="">`;
+  });
+}
+apply3DIcons();
+
 
 const MOBILE_Q = window.matchMedia('(max-width:860px)');
 const AVATAR_COLORS = ['#3182F6','#00A866','#FF9500','#845EF7','#F04452','#1098AD'];
