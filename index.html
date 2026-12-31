@@ -123,7 +123,9 @@
   .kcard{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-sm);padding:11px 12px;
     margin-bottom:8px;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);}
   .kcard:hover{border-color:var(--accent);}
+  .kcard.is-late{border-left:3px solid var(--hold);}
   .kcard .id{color:var(--faint);font-size:10.5px;font-weight:700;}
+  .kcard .id .dot{margin-top:0;margin-right:4px;vertical-align:middle;display:inline-block;}
   .kcard .who{color:var(--muted);font-size:11.5px;margin-top:6px;font-weight:600;}
 
   /* ---------- 담당자별 ---------- */
@@ -996,27 +998,28 @@ function splitOwners(s){
 function renderByPerson(rows){
   const owners = [...new Set(ROWS.flatMap(r => splitOwners(r['담당자'])))].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!owners.length){ document.getElementById('content').innerHTML = '<div class="loading">담당자 데이터가 없습니다.</div>'; return; }
-  let html = '';
+  let html = '<div class="kanban">';
   owners.forEach(owner => {
     const items = rows.filter(r => splitOwners(r['담당자']).includes(owner));
     const done = items.filter(r=>r['상태']==='완료').length;
-    const wip = items.filter(r=>r['상태']==='진행 중').length;
-    const todo = items.filter(r=>r['상태']==='예정').length;
-    const hold = items.filter(r=>r['상태']==='보류').length;
     const late = items.filter(isLate).length;
-    const pct = items.length ? Math.round(done/items.length*100) : 0;
-    html += `<div class="person-col">
-      <div class="person-col-h">
-        <span class="p-avatar" style="background:${avatarColor(owner)}">${esc(owner[0])}</span>
-        <span class="p-info">
-          <span class="pname">${esc(owner)}</span>
-          <span class="pstats">총 ${items.length}건 · 진행중 ${wip} · 완료 ${done} · 예정 ${todo}${hold?' · 보류 '+hold:''}${late?' · <span style="color:var(--hold);">⚠ 지연 '+late+'</span>':''}</span>
-        </span>
-        <span class="pct-badge">${pct}%</span>
-      </div>
-      <div class="person-body">${items.length ? taskListHtml(items) : '<div class="loading">해당 조건에 맞는 업무가 없습니다.</div>'}</div>
-    </div>`;
+    html += `<div class="kcol">
+      <h3><span class="p-avatar" style="width:22px;height:22px;font-size:10.5px;background:${avatarColor(owner)}">${esc(owner[0])}</span>
+        ${esc(owner)} · ${items.length}${late?` <span style="color:var(--hold);">⚠${late}</span>`:''}</h3>`;
+    items.forEach(r => {
+      const isLateR = isLate(r);
+      const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
+      html += `<div class="kcard ${isLateR?'is-late':''}" onclick='openModal(${r._i})'>
+        <div class="id"><span class="dot ${statusClass(r['상태'])}"></span>${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
+        <div>${esc(detail)}</div>
+        <div class="who">${esc(r['상태']||'-')}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
+        ${r['마감일'] ? `<div class="who" style="${isLateR?'color:var(--hold)':''}">${esc(r['마감일'])}${isLateR?' ⚠ 지연':''}</div>` : ''}
+      </div>`;
+    });
+    if(!items.length) html += '<div class="loading">해당 조건에 맞는 업무가 없습니다.</div>';
+    html += '</div>';
   });
+  html += '</div>';
   document.getElementById('content').innerHTML = html;
 }
 
