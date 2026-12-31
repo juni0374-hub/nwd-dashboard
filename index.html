@@ -126,6 +126,8 @@
   .kcard.is-late{border-left:3px solid var(--hold);}
   .kcard.is-wip{background:var(--wip-bg);border-color:#FF950055;}
   .kcard.is-wip .dot{animation:pulse 1.4s ease-in-out infinite;}
+  .kcard.is-done{background:var(--ok-bg);border-color:#00A86633;padding:14px 14px;font-size:14px;}
+  .kcard.is-done .id{font-size:11.5px;}
   @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,149,0,.5);}50%{opacity:.5;box-shadow:0 0 0 4px rgba(255,149,0,0);}}
   .kcard .id{color:var(--faint);font-size:10.5px;font-weight:700;}
   .kcard .id .dot{margin-top:0;margin-right:4px;vertical-align:middle;display:inline-block;}
@@ -133,10 +135,20 @@
   .person-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;position:sticky;top:0;
     background:var(--bg);z-index:5;-webkit-overflow-scrolling:touch;}
   .person-jump .cat-chip{flex:none;background:var(--surface);}
+  .person-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
+    position:sticky;top:0;background:var(--bg);z-index:5;padding:2px 2px 16px;}
+  .pov-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-md);
+    padding:12px 14px;cursor:pointer;box-shadow:var(--shadow-sm);}
+  .pov-card:hover{border-color:var(--accent);}
+  .pov-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+  .pov-name{font-size:13.5px;font-weight:700;flex:1;}
+  .pov-late{color:var(--hold);font-size:11px;font-weight:700;}
+  .pov-nums{font-size:11px;color:var(--muted);margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .done-fold{margin-top:4px;}
-  .done-fold summary{cursor:pointer;list-style:none;color:var(--muted);font-size:12px;font-weight:700;
-    padding:8px 0;}
+  .done-fold summary{cursor:pointer;list-style:none;padding:4px 0;}
   .done-fold summary::-webkit-details-marker{display:none;}
+  .done-fold-badge{display:inline-block;background:var(--ok-bg);color:var(--ok);font-size:13px;
+    font-weight:800;padding:9px 14px;border-radius:var(--r-sm);width:100%;box-sizing:border-box;text-align:center;}
 
   /* ---------- 담당자별 ---------- */
   .person-sec{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);
@@ -254,6 +266,7 @@
     .segment{width:100%;}
     .segment button{flex:1;text-align:center;padding:9px 6px;}
     .kanban{grid-template-columns:1fr;}
+    .person-overview{grid-template-columns:repeat(2,minmax(0,1fr));}
 
     .table-scroll{border:none;background:none;}
     .responsive-table thead{display:none;}
@@ -1013,9 +1026,27 @@ function splitOwners(s){
 function renderByPerson(rows){
   const owners = [...new Set(ROWS.flatMap(r => splitOwners(r['담당자'])))].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!owners.length){ document.getElementById('content').innerHTML = '<div class="loading">담당자 데이터가 없습니다.</div>'; return; }
-  let jumpHtml = '<div class="person-jump">' + owners.map(o =>
-    `<button class="cat-chip" style="border:2px solid ${avatarColor(o)}44;" onclick="jumpToPerson('${o}')">${esc(o)}</button>`
-  ).join('') + '</div>';
+
+  const stats = owners.map(owner => {
+    const items = rows.filter(r => splitOwners(r['담당자']).includes(owner));
+    const done = items.filter(r=>r['상태']==='완료').length;
+    const wip = items.filter(r=>r['상태']==='진행 중').length;
+    const late = items.filter(isLate).length;
+    const pct = items.length ? Math.round(done/items.length*100) : 0;
+    return {owner, items, done, wip, late, pct};
+  });
+
+  let summaryHtml = '<div class="person-overview">' + stats.map(s => `
+    <div class="pov-card" onclick="jumpToPerson('${s.owner}')">
+      <div class="pov-top">
+        <span class="p-avatar" style="width:30px;height:30px;font-size:12px;background:${avatarColor(s.owner)}">${esc(s.owner[0])}</span>
+        <span class="pov-name">${esc(s.owner)}</span>
+        ${s.late ? `<span class="pov-late">⚠${s.late}</span>` : ''}
+      </div>
+      <div class="pbar-track"><div class="pbar-fill" style="width:${s.pct}%;background:${avatarColor(s.owner)};"></div></div>
+      <div class="pov-nums">🟡 진행 ${s.wip} · ✅ 완료 ${s.done} · 전체 ${s.items.length}</div>
+    </div>`).join('') + '</div>';
+
   let html = '<div class="kanban">';
   owners.forEach(owner => {
     const items = rows.filter(r => splitOwners(r['담당자']).includes(owner));
@@ -1029,8 +1060,9 @@ function renderByPerson(rows){
     const cardHtml = r => {
       const isLateR = isLate(r);
       const isWip = r['상태']==='진행 중';
+      const isDone = r['상태']==='완료';
       const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
-      return `<div class="kcard ${isLateR?'is-late':''} ${isWip?'is-wip':''}" onclick='openModal(${r._i})'>
+      return `<div class="kcard ${isLateR?'is-late':''} ${isWip?'is-wip':''} ${isDone?'is-done':''}" onclick='openModal(${r._i})'>
         <div class="id"><span class="dot ${statusClass(r['상태'])}"></span>${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
         <div>${esc(detail)}</div>
         <div class="who">${esc(r['상태']||'-')}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
@@ -1042,11 +1074,11 @@ function renderByPerson(rows){
         ${esc(owner)} · ${items.length}${late?` <span style="color:var(--hold);">⚠${late}</span>`:''}</h3>`;
     html += active.map(cardHtml).join('');
     if(!items.length) html += '<div class="loading">해당 조건에 맞는 업무가 없습니다.</div>';
-    if(done.length) html += `<details class="done-fold"><summary>✅ 완료 ${done.length}건</summary>${done.map(cardHtml).join('')}</details>`;
+    if(done.length) html += `<details class="done-fold"><summary><span class="done-fold-badge">✅ 완료 ${done.length}건 보기</span></summary>${done.map(cardHtml).join('')}</details>`;
     html += '</div>';
   });
   html += '</div>';
-  document.getElementById('content').innerHTML = jumpHtml + html;
+  document.getElementById('content').innerHTML = summaryHtml + html;
 }
 
 function openModal(i){
