@@ -223,21 +223,6 @@
   .kpi-filter{cursor:pointer;transition:transform .1s;border:2px solid transparent;}
   .kpi-filter:hover{transform:translateY(-2px);}
   .kpi-filter.active{border-color:var(--accent);}
-  .today-box{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);
-    padding:14px 16px;margin-bottom:16px;box-shadow:var(--shadow-sm);}
-  .today-h{font-size:14px;font-weight:800;margin-bottom:10px;display:flex;align-items:center;gap:8px;}
-  .today-h .cnt{color:var(--muted);font-size:12.5px;font-weight:700;}
-  .today-list{display:flex;flex-direction:column;gap:2px;}
-  .today-item{display:flex;align-items:center;gap:10px;padding:9px 6px;border-radius:var(--r-sm);cursor:pointer;}
-  .today-item:hover{background:var(--surface2);}
-  .today-item .tchk{font-size:16px;flex:none;}
-  .today-item .ttxt{flex:1;min-width:0;font-size:13.5px;font-weight:600;overflow:hidden;
-    text-overflow:ellipsis;white-space:nowrap;}
-  .today-item .towner{color:var(--muted);font-size:11.5px;font-weight:600;flex:none;}
-  .today-item .tdue{color:var(--muted);font-size:11.5px;font-weight:700;flex:none;}
-  .today-item .tdue.late{color:var(--hold);}
-  .today-item.checked .ttxt{text-decoration:line-through;color:var(--faint);}
-  .today-item.checked{opacity:.55;}
 
   .loading{color:var(--muted);padding:50px 20px;text-align:center;font-size:13.5px;font-weight:600;}
   .err{color:var(--hold);padding:20px;font-size:13px;font-weight:600;}
@@ -365,7 +350,6 @@
         <a class="btn" href="https://docs.google.com/spreadsheets/d/1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z/edit?gid=2005214407" target="_blank">시트 열기 ↗</a>
       </div>
     </header>
-    <div id="todayChecklist"></div>
     <div class="kpi-row" id="cards"></div>
     <div class="toolbar">
       <div class="segment">
@@ -866,68 +850,10 @@ async function loadTasks(manual){
     document.getElementById('updatedAt').textContent = new Date().toLocaleString('ko-KR');
     fillOwnerFilter();
     renderCards();
-    renderTodayChecklist();
     render();
   }catch(e){
     document.getElementById('content').innerHTML = '<div class="err">불러오기 실패: '+e.message+'<br>구글시트 공유設定(링크가 있는 모든 사용자 보기 가능)이 꺼져있을 수 있어요.</div>';
   }
-}
-
-function todayStr(){
-  const d = new Date();
-  return d.getFullYear()+'.'+(d.getMonth()+1)+'.'+d.getDate();
-}
-function isDueToday(r){
-  const d = parseDate(r['마감일']);
-  if(!d) return false;
-  const t = new Date(); t.setHours(0,0,0,0);
-  return d.getTime() === t.getTime();
-}
-function getCheckedSet(){
-  try{ return new Set(JSON.parse(localStorage.getItem('nwd_check_'+todayStr())||'[]')); }catch(e){ return new Set(); }
-}
-function toggleCheck(id){
-  const key = 'nwd_check_'+todayStr();
-  const set = getCheckedSet();
-  if(set.has(id)) set.delete(id); else set.add(id);
-  localStorage.setItem(key, JSON.stringify([...set]));
-  renderTodayChecklist();
-}
-function renderTodayChecklist(){
-  const el = document.getElementById('todayChecklist');
-  if(!el) return;
-  const checked = getCheckedSet();
-  let items = ROWS.filter(r => r['상태']!=='완료' && (isLate(r) || isDueToday(r) || (r['우선순위']==='1' && r['상태']==='진행 중')));
-  const seen = new Set();
-  items = items.filter(r => !seen.has(r['업무 ID']) && seen.add(r['업무 ID']));
-  items.sort((a,b) => {
-    const ca = checked.has(a['업무 ID']), cb = checked.has(b['업무 ID']);
-    if(ca !== cb) return ca ? 1 : -1;
-    const lateA = isLate(a), lateB = isLate(b);
-    if(lateA !== lateB) return lateA ? -1 : 1;
-    return 0;
-  });
-  if(!items.length){ el.innerHTML = ''; return; }
-  const doneCount = items.filter(r=>checked.has(r['업무 ID'])).length;
-  const [y,m,d] = todayStr().split('.');
-  let html = `<div class="today-box">
-    <div class="today-h">📅 오늘(${m}.${d}) 할 일 <span class="cnt">${doneCount}/${items.length}</span></div>
-    <div class="today-list">`;
-  items.forEach(r => {
-    const id = r['업무 ID'];
-    const isChecked = checked.has(id);
-    const late = isLate(r);
-    const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '';
-    html += `<div class="today-item ${isChecked?'checked':''}" onclick="toggleCheck('${id}')">
-      <span class="tchk">${isChecked?'✅':'⬜'}</span>
-      <span class="ttxt">${esc(detail)}</span>
-      <span class="towner">${esc(r['담당자'])}</span>
-      ${r['마감일'] ? `<span class="tdue ${late&&!isChecked?'late':''}">${esc(r['마감일'])}${late&&!isChecked?' ⚠':''}</span>` : ''}
-    </div>`;
-  });
-  html += '</div></div>';
-  el.innerHTML = html;
-  el.querySelectorAll('.today-item').forEach(n => n.addEventListener('click', e => e.stopPropagation()));
 }
 
 function fillOwnerFilter(){
