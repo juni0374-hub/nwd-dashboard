@@ -57,8 +57,10 @@
   .headerbtns{display:flex;gap:8px;flex-wrap:wrap;}
   .btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:9px 15px;
     border-radius:var(--pill);cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;
-    align-items:center;gap:6px;white-space:nowrap;box-shadow:var(--shadow-sm);}
+    align-items:center;gap:6px;white-space:nowrap;box-shadow:var(--shadow-sm);
+    transition:transform .1s ease,border-color .15s ease,color .15s ease,background .15s ease;}
   .btn:hover{border-color:var(--accent);color:var(--accent-text);}
+  .btn:active{transform:scale(.95);}
   .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;}
   .btn.primary:hover{background:var(--accent-dark);color:#fff;}
 
@@ -68,6 +70,8 @@
     box-shadow:var(--shadow-sm);}
   .kpi .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
     font-size:16px;margin-bottom:10px;}
+  .kpi .ico img{width:26px;height:26px;object-fit:contain;transition:transform .25s cubic-bezier(.34,1.56,.64,1);}
+  .kpi:hover .ico img{transform:scale(1.15) rotate(-6deg);}
   .kpi .num{font-size:30px;font-weight:800;letter-spacing:-.8px;}
   .kpi .label{color:var(--faint);font-size:11.5px;margin-top:2px;font-weight:600;}
 
@@ -75,7 +79,8 @@
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
   .segment{display:inline-flex;background:var(--surface-sunken);border-radius:var(--pill);padding:3px;gap:2px;}
   .segment button{border:none;background:transparent;padding:8px 16px;border-radius:var(--pill);font-size:13px;
-    font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;}
+    font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;transition:transform .1s ease;}
+  .segment button:active{transform:scale(.93);}
   .segment button.active{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm);}
   select,input[type=text]{background:var(--surface);border:1px solid var(--border);color:var(--text);
     padding:9px 14px;border-radius:var(--pill);font-size:13px;font-family:inherit;font-weight:500;}
@@ -226,10 +231,24 @@
   .sched-row .arrow{color:var(--faint);}
   .late-badge{color:var(--hold);font-weight:700;}
   .pbar-track{background:var(--surface-sunken);border-radius:99px;height:6px;overflow:hidden;margin:8px 0 2px;}
-  .pbar-fill{height:100%;background:var(--accent);border-radius:99px;}
+  .pbar-fill{height:100%;background:var(--accent);border-radius:99px;
+    transition:width .6s cubic-bezier(.22,1,.36,1);}
   .kpi-filter{cursor:pointer;transition:transform .1s;border:2px solid transparent;}
   .kpi-filter:hover{transform:translateY(-2px);}
   .kpi-filter.active{border-color:var(--accent);}
+  @keyframes cardIn{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:translateY(0);}}
+  .kcard,.pcard,.pov-card,.task-card{animation:cardIn .35s ease backwards;}
+  .kcard:nth-of-type(1),.pcard:nth-of-type(1),.pov-card:nth-of-type(1){animation-delay:.02s;}
+  .kcard:nth-of-type(2),.pcard:nth-of-type(2),.pov-card:nth-of-type(2){animation-delay:.06s;}
+  .kcard:nth-of-type(3),.pcard:nth-of-type(3),.pov-card:nth-of-type(3){animation-delay:.1s;}
+  .kcard:nth-of-type(4),.pcard:nth-of-type(4),.pov-card:nth-of-type(4){animation-delay:.14s;}
+  .kcard:nth-of-type(5),.pcard:nth-of-type(5){animation-delay:.18s;}
+  .kcard:nth-of-type(6),.pcard:nth-of-type(6){animation-delay:.22s;}
+  .kcard:nth-of-type(n+7),.pcard:nth-of-type(n+7){animation-delay:.25s;}
+  .kpi{animation:cardIn .4s ease backwards;}
+  .kpi:nth-of-type(1){animation-delay:0s;} .kpi:nth-of-type(2){animation-delay:.04s;}
+  .kpi:nth-of-type(3){animation-delay:.08s;} .kpi:nth-of-type(4){animation-delay:.12s;}
+  .kpi:nth-of-type(5){animation-delay:.16s;} .kpi:nth-of-type(6){animation-delay:.2s;}
 
   .loading{color:var(--muted);padding:50px 20px;text-align:center;font-size:13.5px;font-weight:600;}
   .err{color:var(--hold);padding:20px;font-size:13px;font-weight:600;}
@@ -432,6 +451,38 @@
 
 <script>
 const SHEET_ID = "1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z";
+
+/* ---------- 인터랙션: 진행률 바 애니메이션 + 숫자 카운트업 ---------- */
+function animateBar_(el){
+  const w = el.dataset.w;
+  if(!w) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.width = w; }));
+}
+function animateNum_(el){
+  if(el.dataset.animated === '1') return;
+  el.dataset.animated = '1';
+  const target = parseInt(el.textContent, 10);
+  if(isNaN(target)){ return; }
+  const dur = 500, start = performance.now();
+  function step(t){
+    const p = Math.min(1, (t - start) / dur);
+    const eased = 1 - Math.pow(1 - p, 3);
+    el.textContent = Math.round(target * eased);
+    if(p < 1) requestAnimationFrame(step); else el.textContent = target;
+  }
+  requestAnimationFrame(step);
+}
+const domObserver_ = new MutationObserver(muts => {
+  muts.forEach(m => m.addedNodes.forEach(n => {
+    if(n.nodeType !== 1) return;
+    if(n.classList && n.classList.contains('pbar-fill')) animateBar_(n);
+    n.querySelectorAll && n.querySelectorAll('.pbar-fill').forEach(animateBar_);
+    if(n.classList && n.classList.contains('num')) animateNum_(n);
+    n.querySelectorAll && n.querySelectorAll('.kpi .num').forEach(el=>{ el.dataset.animated=''; animateNum_(el); });
+  }));
+});
+domObserver_.observe(document.body, {childList:true, subtree:true});
+
 const MOBILE_Q = window.matchMedia('(max-width:860px)');
 const AVATAR_COLORS = ['#3182F6','#00A866','#FF9500','#845EF7','#F04452','#1098AD'];
 
@@ -806,7 +857,7 @@ function dailyCardHtml(item){
       <span class="pcard-title">${esc(item.task)}</span>
       ${item.status ? `<span class="chip ${statusClass(item.status)}">${esc(item.status)}</span>` : ''}
     </div>
-    ${!isNaN(pctNum) ? `<div class="pbar-track"><div class="pbar-fill" style="width:${pctNum}%;"></div></div>` : ''}
+    ${!isNaN(pctNum) ? `<div class="pbar-track"><div class="pbar-fill" data-w="${pctNum}%" style="width:0%;"></div></div>` : ''}
     ${item.progress ? `<div class="pcard-note">💬 ${esc(item.progress)}</div>` : ''}
     ${item.done ? `<div class="pcard-note" style="color:var(--ok);">✅ ${esc(item.done)}</div>` : ''}
     ${item.issue ? `<div class="pcard-note" style="color:var(--hold);">⚠ ${esc(item.issue)}</div>` : ''}
@@ -892,15 +943,15 @@ function renderCards(){
   ROWS.forEach(r => { const s=r['상태']||'미정'; byStatus[s]=(byStatus[s]||0)+1; });
   const late = ROWS.filter(isLate).length;
   const cards = [
-    {n: total, l: '전체', ic:'📋', bg:'var(--accent-weak)', key:''},
-    {n: byStatus['진행 중']||0, l: '진행 중', ic:'🟡', bg:'var(--wip-bg)', key:'진행 중'},
-    {n: byStatus['완료']||0, l: '완료', ic:'✅', bg:'var(--ok-bg)', key:'완료'},
-    {n: byStatus['예정']||0, l: '예정', ic:'📌', bg:'var(--todo-bg)', key:'예정'},
-    {n: byStatus['보류']||0, l: '보류', ic:'⏸', bg:'var(--hold-bg)', key:'보류'},
-    {n: late, l: '마감 지남', ic:'⚠️', bg:'var(--hold-bg)', key:'__late'},
+    {n: total, l: '전체', ic:'Clipboard', bg:'var(--accent-weak)', key:''},
+    {n: byStatus['진행 중']||0, l: '진행 중', ic:'Yellow%20circle', bg:'var(--wip-bg)', key:'진행 중'},
+    {n: byStatus['완료']||0, l: '완료', ic:'Check%20mark%20button', bg:'var(--ok-bg)', key:'완료'},
+    {n: byStatus['예정']||0, l: '예정', ic:'Pushpin', bg:'var(--todo-bg)', key:'예정'},
+    {n: byStatus['보류']||0, l: '보류', ic:'Pause%20button', bg:'var(--hold-bg)', key:'보류'},
+    {n: late, l: '마감 지남', ic:'Warning', bg:'var(--hold-bg)', key:'__late'},
   ];
   document.getElementById('cards').innerHTML = cards.map(c=>
-    `<div class="kpi kpi-filter ${(c.key==='__late'?OVERDUE_ONLY:(!OVERDUE_ONLY && document.getElementById('fStatus').value===c.key))?'active':''}" onclick="setKpiFilter('${c.key}')"><div class="ico" style="background:${c.bg}">${c.ic}</div><div class="num">${c.n}</div><div class="label">${c.l}</div></div>`
+    `<div class="kpi kpi-filter ${(c.key==='__late'?OVERDUE_ONLY:(!OVERDUE_ONLY && document.getElementById('fStatus').value===c.key))?'active':''}" onclick="setKpiFilter('${c.key}')"><div class="ico" style="background:${c.bg}"><img src="https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${c.ic}/3D/${c.ic.toLowerCase().replace(/%20/g,'_')}_3d.png" alt=""></div><div class="num">${c.n}</div><div class="label">${c.l}</div></div>`
   ).join('');
 }
 
@@ -1065,7 +1116,7 @@ function renderByPerson(rows){
         <span class="pov-name">${esc(s.owner)}</span>
         ${s.late ? `<span class="pov-late">⚠${s.late}</span>` : ''}
       </div>
-      <div class="pbar-track"><div class="pbar-fill" style="width:${s.pct}%;background:${avatarColor(s.owner)};"></div></div>
+      <div class="pbar-track"><div class="pbar-fill" data-w="${s.pct}%" style="width:0%;background:${avatarColor(s.owner)};"></div></div>
       <div class="pov-nums">🟡 진행 ${s.wip} · ✅ 완료 ${s.done} · 전체 ${s.items.length}</div>
     </div>`).join('') + '</div>';
 
