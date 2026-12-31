@@ -140,6 +140,9 @@
   .chev-d{color:var(--faint);transition:transform .15s;flex:none;}
   .person-sec[open] .chev-d{transform:rotate(90deg);}
   .person-sec .person-body{padding:0 16px 16px;border-top:1px solid var(--border-soft);margin-top:2px;padding-top:10px;}
+  .person-col{background:var(--surface2);border-radius:var(--r-lg);margin-bottom:16px;padding:14px;}
+  .person-col-h{display:flex;align-items:center;gap:12px;padding:0 2px 14px;}
+  .person-col .person-body{padding:0;}
 
   /* ---------- 제너릭 테이블(공장/생산일정 등) ---------- */
   .table-scroll{overflow-x:auto;border-radius:var(--r-lg);border:1px solid var(--border-soft);background:var(--surface);}
@@ -1002,18 +1005,17 @@ function renderByPerson(rows){
     const hold = items.filter(r=>r['상태']==='보류').length;
     const late = items.filter(isLate).length;
     const pct = items.length ? Math.round(done/items.length*100) : 0;
-    html += `<details class="person-sec">
-      <summary>
+    html += `<div class="person-col">
+      <div class="person-col-h">
         <span class="p-avatar" style="background:${avatarColor(owner)}">${esc(owner[0])}</span>
         <span class="p-info">
           <span class="pname">${esc(owner)}</span>
           <span class="pstats">총 ${items.length}건 · 진행중 ${wip} · 완료 ${done} · 예정 ${todo}${hold?' · 보류 '+hold:''}${late?' · <span style="color:var(--hold);">⚠ 지연 '+late+'</span>':''}</span>
         </span>
         <span class="pct-badge">${pct}%</span>
-        <span class="chev-d">›</span>
-      </summary>
+      </div>
       <div class="person-body">${items.length ? taskListHtml(items) : '<div class="loading">해당 조건에 맞는 업무가 없습니다.</div>'}</div>
-    </details>`;
+    </div>`;
   });
   document.getElementById('content').innerHTML = html;
 }
