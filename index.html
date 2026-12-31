@@ -168,7 +168,12 @@
 
   /* ---------- 연차관리 ---------- */
   .pov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
-  .leave-card.is-over{border-color:var(--hold);background:var(--hold-bg,rgba(239,68,68,.04));}
+  .leave-card.tier-over{border-color:var(--hold);background:var(--hold-bg,rgba(239,68,68,.05));}
+  .leave-card.tier-low{border-color:var(--wip);background:var(--wip-bg,rgba(249,115,22,.05));}
+  .leave-card.tier-ok{border-color:var(--ok);background:var(--ok-bg,rgba(34,197,94,.04));}
+  .pbar-fill.tier-over{background:var(--hold);}
+  .pbar-fill.tier-low{background:var(--wip);}
+  .pbar-fill.tier-ok{background:var(--ok);}
   .pov-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
   .pov-head .p-avatar{width:40px;height:40px;font-size:15px;}
   .leave-card .pname{font-size:17.5px;font-weight:800;letter-spacing:-.2px;}
@@ -835,20 +840,24 @@ function renderLeave(){
     const remainVal = isNaN(remain) ? (earned-used) : remain;
     const pct = earned>0 ? Math.min(100, Math.max(0,(used/earned)*100)) : 0;
     const over = remainVal < 0;
-    return `<div class="pov-card leave-card ${over?'is-over':''}">
+    const low = !over && remainVal <= 1;
+    const tier = over ? 'over' : low ? 'low' : 'ok';
+    const chipClass = over ? 'st-보류' : low ? 'st-진행중' : 'st-완료';
+    const chipLabel = over ? '초과 사용' : low ? '잔여 부족' : '정상';
+    return `<div class="pov-card leave-card tier-${tier}">
       <div class="pov-head">
         <span class="p-avatar" style="background:${avatarColor(p['직원명'])}">${esc((p['직원명']||'?').slice(0,1))}</span>
         <div>
           <div class="pname">${esc(p['직원명'])}</div>
           <div class="pstats">입사 ${esc(p['입사일']||'-')}<br>근속 ${esc(p['근속연수']||'-')}</div>
         </div>
-        <span class="chip ${over?'st-보류':'st-완료'}" style="margin-left:auto;">${esc(p['상태']||(over?'초과 사용':'정상'))}</span>
+        <span class="chip ${chipClass}" style="margin-left:auto;">${chipLabel}</span>
       </div>
-      <div class="pbar-track"><div class="pbar-fill" data-w="${pct}%" style="width:0%"></div></div>
+      <div class="pbar-track"><div class="pbar-fill tier-${tier}" data-w="${pct}%" style="width:0%"></div></div>
       <div class="pov-stats">
         <div class="hs"><b class="num">${earned}</b><span>발생</span></div>
         <div class="hs"><b class="num">${used}</b><span>사용</span></div>
-        <div class="hs"><b class="num" style="${over?'color:var(--hold)':''}">${remainVal}</b><span>잔여</span></div>
+        <div class="hs"><b class="num" style="color:${over?'var(--hold)':low?'var(--wip)':'var(--ok)'}">${remainVal}</b><span>잔여</span></div>
       </div>
     </div>`;
   }).join('') + '</div>';
