@@ -327,7 +327,6 @@
       <div class="segment">
         <button id="viewList" onclick="setView('list')">리스트</button>
         <button class="active" id="viewKanban" onclick="setView('kanban')">보드</button>
-        <button id="viewPerson" onclick="setView('person')">담당자별</button>
       </div>
       <select id="fOwner" onchange="render()"><option value="">담당자 전체</option></select>
       <select id="fStatus" onchange="OVERDUE_ONLY=false;renderCards();render()">
@@ -907,7 +906,6 @@ function setView(v){
   VIEW = v;
   document.getElementById('viewList').classList.toggle('active', v==='list');
   document.getElementById('viewKanban').classList.toggle('active', v==='kanban');
-  document.getElementById('viewPerson').classList.toggle('active', v==='person');
   render();
 }
 
@@ -917,8 +915,7 @@ function statusClass(s){
 
 function render(){
   const rows = filtered();
-  if(VIEW === 'list') renderList(rows);
-  else if(VIEW === 'kanban') renderKanban(rows);
+  if(VIEW === 'kanban') renderKanban(rows);
   else renderByPerson(rows);
 }
 
