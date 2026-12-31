@@ -166,6 +166,16 @@
   .done-fold-badge{display:inline-block;background:var(--ok-bg);color:var(--ok);font-size:13px;
     font-weight:800;padding:9px 14px;border-radius:var(--r-sm);width:100%;box-sizing:border-box;text-align:center;}
 
+  /* ---------- 연차관리 ---------- */
+  .pov-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px;}
+  .leave-card.is-over{border-color:var(--hold);background:var(--hold-bg,rgba(239,68,68,.04));}
+  .pov-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
+  .pov-head .p-avatar{width:38px;height:38px;font-size:14px;}
+  .pov-stats{display:flex;justify-content:space-between;margin-top:12px;}
+  .pov-stats .hs{text-align:center;flex:1;}
+  .pov-stats .hs b{display:block;font-size:17px;font-weight:800;color:var(--text);}
+  .pov-stats .hs span{display:block;font-size:10.5px;color:var(--faint);font-weight:600;margin-top:2px;}
+
   /* ---------- 담당자별 ---------- */
   .person-sec{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);
     margin-bottom:10px;box-shadow:var(--shadow-sm);overflow:hidden;}
@@ -399,6 +409,8 @@
   <div class="sb-item" data-ch="line27" data-label="나워뎁 라인 시트"><span class="ic">📦</span> 나워뎁 라인 시트</div>
   <div class="sb-item" data-ch="mainwork" data-label="메인 작지 모음"><span class="ic">📐</span> 메인 작지 모음</div>
   <div class="sb-item" data-ch="samplework" data-label="샘플 작지 모음"><span class="ic">🧷</span> 샘플 작지 모음</div>
+  <div class="sb-group">인사</div>
+  <div class="sb-item" data-ch="leave" data-label="연차관리"><span class="ic">🏖</span> 연차관리</div>
   <div class="sb-foot">원본 시트: <a href="https://docs.google.com/spreadsheets/d/1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z" target="_blank">열기 ↗</a></div>
 </div>
 
@@ -457,6 +469,22 @@
   <div class="channel" id="ch-mainwork" data-gid="2024512588" data-title="📐 메인 작지 모음" data-desc="디자인/공장/원단처 작업지시서 (외부 유출 금지 자료, 원본 그대로 표시)" data-embed="1"></div>
   <div class="channel" id="ch-samplework" data-gid="1969659036" data-title="🧷 샘플 작지 모음" data-desc="샘플 제작용 작업지시서 (원본 그대로 표시)" data-embed="1"></div>
 
+  <!-- ========== 연차관리 ========== -->
+  <div class="channel" id="ch-leave">
+    <header>
+      <div>
+        <h1>🏖 연차관리</h1>
+        <div class="sub">마지막 갱신: <span id="leaveUpdatedAt">-</span></div>
+      </div>
+      <div class="headerbtns">
+        <button class="btn" onclick="openLeaveModal()">🏖 연차 신청</button>
+        <button class="btn" onclick="loadLeave(true)">🔄 새로고침</button>
+        <a class="btn" href="https://docs.google.com/spreadsheets/d/1WG7rJGAzR6_7SSAGlZap4qf_UcDBgVaS/edit?gid=876710723" target="_blank">시트 열기 ↗</a>
+      </div>
+    </header>
+    <div id="leaveContent"><div class="loading">불러오는 중...</div></div>
+  </div>
+
 </div>
 </div>
 
@@ -483,6 +511,8 @@
   <div class="ms-item" data-ch="line27" data-label="나워뎁 라인 시트"><span class="ic">📦</span> 나워뎁 라인 시트</div>
   <div class="ms-item" data-ch="mainwork" data-label="메인 작지 모음"><span class="ic">📐</span> 메인 작지 모음</div>
   <div class="ms-item" data-ch="samplework" data-label="샘플 작지 모음"><span class="ic">🧷</span> 샘플 작지 모음</div>
+  <div class="ms-group">인사</div>
+  <div class="ms-item" data-ch="leave" data-label="연차관리"><span class="ic">🏖</span> 연차관리</div>
 </div>
 </div>
 
@@ -527,7 +557,7 @@ domObserver_.observe(document.body, {childList:true, subtree:true});
 /* ---------- 네비게이션 3D 아이콘 ---------- */
 const ICON3D = {
   home:'House', tasks:'Clipboard', daily:'Spiral%20calendar', schedule:'Calendar', handling:'Thread',
-  line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin'
+  line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin', leave:'Palm%20tree'
 };
 function icon3dUrl_(name){
   return `https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${name}/3D/${name.toLowerCase().replace(/%20/g,'_')}_3d.png`;
@@ -551,6 +581,7 @@ const LAUNCH_ITEMS = [
   {ch:'line27', icon:'Package', title:'나워뎁 라인 시트', desc:'시즌 라인업 (사진 포함)'},
   {ch:'mainwork', icon:'Triangular%20ruler', title:'메인 작지 모음', desc:'디자인/공장 작업지시서'},
   {ch:'samplework', icon:'Safety%20pin', title:'샘플 작지 모음', desc:'샘플 제작용 작업지시서'},
+  {ch:'leave', icon:'Palm%20tree', title:'연차관리', desc:'잔여 연차 현황 + 연차 신청'},
 ];
 function renderLaunchGrid(){
   const el = document.getElementById('launchGrid');
@@ -644,6 +675,10 @@ function switchChannel(ch){
   document.querySelectorAll('.channel').forEach(e => e.classList.remove('active'));
   const el = document.getElementById('ch-'+ch);
   el.classList.add('active');
+  if(ch === 'leave' && !GENERIC_LOADED['leave']){
+    loadLeave();
+    return;
+  }
   if(el.dataset.gid && !GENERIC_LOADED[ch]){
     if(el.dataset.embed){
       loadEmbed(ch, el.dataset.gid, el.dataset.title, el.dataset.desc);
@@ -758,6 +793,95 @@ function parseHandlingRows(rows){
     retail:r[idx['정상가 (가안)']]||'', asp:r[idx['ASP (평단가)']]||'', margin:r[idx['원가율']]||''
   }));
   return {prodObjs, prices, contacts};
+}
+
+const LEAVE_SHEET_ID = "1WG7rJGAzR6_7SSAGlZap4qf_UcDBgVaS";
+const LEAVE_GID = "876710723";
+function leaveCsvUrl(){ return `https://docs.google.com/spreadsheets/d/${LEAVE_SHEET_ID}/export?format=csv&gid=${LEAVE_GID}&_=` + Date.now(); }
+let LEAVE_DATA = [];
+
+async function loadLeave(force){
+  const el = document.getElementById('leaveContent');
+  if(force) el.innerHTML = '<div class="loading">불러오는 중...</div>';
+  try{
+    const res = await fetch(leaveCsvUrl(), {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text = await res.text();
+    const rows = parseCSV(text).filter(r => r.some(c => (c||'').trim() !== ''));
+    const headerIdx = rows.findIndex(r => r[0] === '직원명');
+    if(headerIdx === -1) throw new Error('헤더(직원명)를 찾을 수 없음');
+    const header = rows[headerIdx];
+    LEAVE_DATA = rows.slice(headerIdx+1)
+      .filter(r => (r[0]||'').trim())
+      .map(r => { const o={}; header.forEach((h,i)=>o[h]=r[i]||''); return o; });
+    GENERIC_LOADED['leave'] = true;
+    document.getElementById('leaveUpdatedAt').textContent = new Date().toLocaleString('ko-KR');
+    renderLeave();
+  }catch(e){
+    el.innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
+  }
+}
+
+function renderLeave(){
+  const el = document.getElementById('leaveContent');
+  if(!LEAVE_DATA.length){ el.innerHTML = '<div class="loading">표시할 데이터가 없습니다.</div>'; return; }
+  el.innerHTML = '<div class="pov-grid">' + LEAVE_DATA.map(p => {
+    const earned = parseFloat(p['누적 발생 연차'])||0;
+    const used = parseFloat(p['누적 사용 연차'])||0;
+    const remain = parseFloat(p['잔여 연차']);
+    const remainVal = isNaN(remain) ? (earned-used) : remain;
+    const pct = earned>0 ? Math.min(100, Math.max(0,(used/earned)*100)) : 0;
+    const over = remainVal < 0;
+    return `<div class="pov-card leave-card ${over?'is-over':''}">
+      <div class="pov-head">
+        <span class="p-avatar" style="background:${avatarColor(p['직원명'])}">${esc((p['직원명']||'?').slice(0,1))}</span>
+        <div>
+          <div class="pname">${esc(p['직원명'])}</div>
+          <div class="pstats">입사 ${esc(p['입사일']||'-')} · 근속 ${esc(p['근속연수']||'-')}</div>
+        </div>
+        <span class="chip ${over?'st-보류':'st-완료'}" style="margin-left:auto;">${esc(p['상태']||(over?'초과 사용':'정상'))}</span>
+      </div>
+      <div class="pbar-track"><div class="pbar-fill" data-w="${pct}%" style="width:0%"></div></div>
+      <div class="pov-stats">
+        <div class="hs"><b class="num">${earned}</b><span>발생</span></div>
+        <div class="hs"><b class="num">${used}</b><span>사용</span></div>
+        <div class="hs"><b class="num" style="${over?'color:var(--hold)':''}">${remainVal}</b><span>잔여</span></div>
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+function openLeaveModal(){
+  const names = LEAVE_DATA.map(p=>p['직원명']);
+  const today = new Date().toISOString().slice(0,10);
+  const html = `<span class="closeBtn" onclick="closeModal()">×</span><h2>🏖 연차 신청</h2>
+    <div class="add-form">
+      <label>신청자</label>
+      <select id="leaveName">${names.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select>
+      <label>시작일</label><input type="date" id="leaveStart" value="${today}">
+      <label>종료일</label><input type="date" id="leaveEnd" value="${today}">
+      <label>사유 (선택)</label><input id="leaveReason" placeholder="예: 개인 사정">
+      <button class="btn primary" onclick="submitLeaveRequest()" style="margin-top:10px;width:100%;">신청하기</button>
+      <div id="leaveMsg"></div>
+    </div>`;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+
+async function submitLeaveRequest(){
+  const msg = document.getElementById('leaveMsg');
+  const name = document.getElementById('leaveName').value;
+  const start = document.getElementById('leaveStart').value;
+  const end = document.getElementById('leaveEnd').value;
+  const reason = document.getElementById('leaveReason').value.trim();
+  if(!start || !end){ msg.textContent = '❌ 시작일/종료일을 입력해주세요'; return; }
+  if(end < start){ msg.textContent = '❌ 종료일이 시작일보다 빠릅니다'; return; }
+  msg.textContent = '신청 중...';
+  try{
+    const r = await postApi({action:'addLeaveRequest', name, start, end, reason});
+    if(r.ok){ msg.textContent = `✅ ${r.days}일 신청 완료 (잔여 ${r.newRemain}일, 새로고침 중...)`; setTimeout(()=>{ closeModal(); loadLeave(true); }, 700); }
+    else msg.textContent = '❌ ' + (r.error||'실패');
+  }catch(e){ msg.textContent = '❌ 네트워크 오류: ' + e.message; }
 }
 
 async function loadHandling(ch, gid, title, desc){
