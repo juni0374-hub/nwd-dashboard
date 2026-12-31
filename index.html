@@ -623,15 +623,17 @@ apply3DIcons();
 
 /* ---------- 홈 히어로 ---------- */
 const LAUNCH_ITEMS = [
+  {ch:'attendance', icon:'Alarm%20clock', title:'출석체크', desc:'출근/퇴근 체크'},
   {ch:'tasks', icon:'Clipboard', title:'업무 통합관리', desc:'전체 업무 현황을 보드/리스트로'},
-  {ch:'daily', icon:'Spiral%20calendar', title:'데일리 업무', desc:'담당자별 오늘의 진행 내용'},
   {ch:'schedule', icon:'Calendar', title:'생산 일정', desc:'시작일·소요일·예상 납기'},
   {ch:'handling', icon:'Thread', title:'핸들링 시트', desc:'원단·공장·단가·작업지시서'},
+];
+const HIDDEN_ON_HOME = [
+  {ch:'daily', icon:'Spiral%20calendar', title:'데일리 업무', desc:'담당자별 오늘의 진행 내용'},
   {ch:'line27', icon:'Package', title:'나워뎁 라인 시트', desc:'시즌 라인업 (사진 포함)'},
   {ch:'mainwork', icon:'Triangular%20ruler', title:'메인 작지 모음', desc:'디자인/공장 작업지시서'},
   {ch:'samplework', icon:'Safety%20pin', title:'샘플 작지 모음', desc:'샘플 제작용 작업지시서'},
   {ch:'leave', icon:'Palm%20tree', title:'연차관리', desc:'잔여 연차 현황 + 연차 신청'},
-  {ch:'attendance', icon:'Alarm%20clock', title:'출석체크', desc:'출근/퇴근 체크'},
 ];
 function renderLaunchGrid(){
   const el = document.getElementById('launchGrid');
