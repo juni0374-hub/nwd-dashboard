@@ -36,7 +36,7 @@
   #sidebar{width:248px;flex:none;background:var(--surface);border-right:1px solid var(--border-soft);
     height:100vh;position:sticky;top:0;display:flex;flex-direction:column;padding:20px 0;}
   .sb-title{font-size:16px;font-weight:700;padding:0 20px 16px;color:var(--text);}
-  .sb-title .sub{display:block;font-size:12px;color:var(--muted);font-weight:500;margin-top:4px;}
+  .sb-title .sub{display:block;font-size:10.5px;color:var(--faint);font-weight:500;margin-top:3px;}
   .sb-group{font-size:11.5px;color:var(--faint);padding:16px 20px 8px;font-weight:700;letter-spacing:.02em;}
   .sb-item{display:flex;align-items:center;gap:12px;padding:11px 16px;margin:2px 12px;cursor:pointer;
     font-size:14.5px;font-weight:600;color:var(--text2);border-radius:var(--r-md);}
@@ -52,8 +52,8 @@
   #main{flex:1;min-width:0;height:100vh;overflow-y:auto;}
   .wrap{max-width:1180px;margin:0 auto;padding:32px 28px 90px;}
   header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:22px;flex-wrap:wrap;gap:12px;}
-  h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.3px;}
-  .sub{color:var(--muted);font-size:13px;margin-top:6px;}
+  h1{font-size:27px;margin:0;font-weight:800;letter-spacing:-.5px;}
+  .sub{color:var(--faint);font-size:11.5px;margin-top:5px;font-weight:500;}
   .headerbtns{display:flex;gap:8px;flex-wrap:wrap;}
   .btn{background:var(--surface);border:1px solid var(--border);color:var(--text2);padding:9px 15px;
     border-radius:var(--pill);cursor:pointer;font-size:13px;font-weight:600;display:inline-flex;
@@ -68,8 +68,8 @@
     box-shadow:var(--shadow-sm);}
   .kpi .ico{width:34px;height:34px;border-radius:10px;display:flex;align-items:center;justify-content:center;
     font-size:16px;margin-bottom:10px;}
-  .kpi .num{font-size:24px;font-weight:800;letter-spacing:-.5px;}
-  .kpi .label{color:var(--muted);font-size:12.5px;margin-top:2px;font-weight:600;}
+  .kpi .num{font-size:30px;font-weight:800;letter-spacing:-.8px;}
+  .kpi .label{color:var(--faint);font-size:11.5px;margin-top:2px;font-weight:600;}
 
   /* ---------- 세그먼트 컨트롤 + 필터 ---------- */
   .toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:18px;}
@@ -121,29 +121,34 @@
   .kcol h3{font-size:12.5px;color:var(--text2);margin:2px 4px 10px;font-weight:800;display:flex;align-items:center;gap:6px;}
   .kcol h3 .dot{width:7px;height:7px;}
   .kcard{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-sm);padding:11px 12px;
-    margin-bottom:8px;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);}
-  .kcard:hover{border-color:var(--accent);}
+    margin-bottom:8px;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease,box-shadow .12s ease,border-color .12s ease;}
+  .kcard:hover{border-color:var(--accent);box-shadow:var(--shadow-md);transform:translateY(-2px);}
+  .kcard:active{transform:translateY(0) scale(.98);}
   .kcard.is-late{border-left:3px solid var(--hold);}
   .kcard.is-wip{background:var(--wip-bg);border-color:#FF950055;}
   .kcard.is-wip .dot{animation:pulse 1.4s ease-in-out infinite;}
   .kcard.is-done{background:var(--ok-bg);border-color:#00A86633;padding:14px 14px;font-size:14px;}
   .kcard.is-done .id{font-size:11.5px;}
   @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,149,0,.5);}50%{opacity:.5;box-shadow:0 0 0 4px rgba(255,149,0,0);}}
-  .kcard .id{color:var(--faint);font-size:10.5px;font-weight:700;}
+  .kcard .id{color:var(--faint);font-size:10px;font-weight:700;margin-bottom:2px;}
+  .kcard .kc-detail{font-size:13.5px;font-weight:650;color:var(--text);line-height:1.4;}
   .kcard .id .dot{margin-top:0;margin-right:4px;vertical-align:middle;display:inline-block;}
-  .kcard .who{color:var(--muted);font-size:11.5px;margin-top:6px;font-weight:600;}
+  .kcard .who{color:var(--faint);font-size:11px;margin-top:6px;font-weight:600;}
   .person-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;position:sticky;top:0;
     background:var(--bg);z-index:5;-webkit-overflow-scrolling:touch;}
   .person-jump .cat-chip{flex:none;background:var(--surface);}
   .person-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;
     position:sticky;top:0;background:var(--bg);z-index:5;padding:2px 2px 16px;}
   .pov-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-md);
-    padding:12px 14px;cursor:pointer;box-shadow:var(--shadow-sm);}
-  .pov-card:hover{border-color:var(--accent);}
+    padding:12px 14px;cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease,box-shadow .12s ease;}
+  .pov-card:hover{border-color:var(--accent);transform:translateY(-2px);box-shadow:var(--shadow-md);}
+  .pov-card:active{transform:translateY(0) scale(.98);}
   .pov-top{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
-  .pov-name{font-size:13.5px;font-weight:700;flex:1;}
+  .pov-name{font-size:14.5px;font-weight:800;flex:1;}
   .pov-late{color:var(--hold);font-size:11px;font-weight:700;}
-  .pov-nums{font-size:11px;color:var(--muted);margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pov-nums{font-size:10.5px;color:var(--faint);margin-top:6px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .done-fold{margin-top:4px;}
   .done-fold summary{cursor:pointer;list-style:none;padding:4px 0;}
   .done-fold summary::-webkit-details-marker{display:none;}
@@ -198,15 +203,17 @@
     border-radius:var(--pill);font-size:12.5px;font-weight:700;cursor:pointer;}
   .cat-chip.active{background:var(--accent);color:#fff;}
   .pcard{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-md);
-    padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm);}
+    padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease,box-shadow .12s ease;}
+  .pcard:hover{box-shadow:var(--shadow-md);transform:translateY(-1px);}
   .pcard-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;}
-  .pcard-title{font-size:15px;font-weight:700;flex:1;min-width:0;}
+  .pcard-title{font-size:16px;font-weight:800;flex:1;min-width:0;letter-spacing:-.2px;}
   .pcard-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px 16px;}
   .pcard-grid .kv{font-size:12.5px;}
-  .pcard-grid .kv .k{color:var(--faint);font-size:11px;font-weight:700;margin-bottom:2px;}
-  .pcard-grid .kv .v{color:var(--text2);font-weight:600;}
+  .pcard-grid .kv .k{color:var(--faint);font-size:10px;font-weight:700;margin-bottom:2px;}
+  .pcard-grid .kv .v{color:var(--text2);font-weight:650;}
   .pcard-note{margin-top:10px;padding-top:10px;border-top:1px dashed var(--border-soft);
-    font-size:12px;color:var(--muted);white-space:pre-wrap;line-height:1.5;}
+    font-size:11.5px;color:var(--muted);white-space:pre-wrap;line-height:1.5;}
   .sub-sec{margin-top:22px;}
   .sub-sec summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--text2);padding:10px 0;}
   .mini-table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px;}
@@ -1016,7 +1023,7 @@ function renderKanban(rows){
       const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
       html += `<div class="kcard" onclick='openModal(${r._i})'>
         <div class="id">${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
-        <div>${esc(detail)}</div>
+        <div class="kc-detail">${esc(detail)}</div>
         <div class="who">${esc(r['담당자'])}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
         ${r['마감일'] ? `<div class="who ${late?'':''}" style="${late?'color:var(--hold)':''}">${esc(r['마감일'])}${late?' ⚠ 지연':''}</div>` : ''}
       </div>`;
@@ -1079,7 +1086,7 @@ function renderByPerson(rows){
       const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
       return `<div class="kcard ${isLateR?'is-late':''} ${isWip?'is-wip':''} ${isDone?'is-done':''}" onclick='openModal(${r._i})'>
         <div class="id"><span class="dot ${statusClass(r['상태'])}"></span>${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
-        <div>${esc(detail)}</div>
+        <div class="kc-detail">${esc(detail)}</div>
         <div class="who">${esc(r['상태']||'-')}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
         ${r['마감일'] ? `<div class="who" style="${isLateR?'color:var(--hold)':''}">${esc(r['마감일'])}${isLateR?' ⚠ 지연':''}</div>` : ''}
       </div>`;
