@@ -127,6 +127,13 @@
   .kcard .id{color:var(--faint);font-size:10.5px;font-weight:700;}
   .kcard .id .dot{margin-top:0;margin-right:4px;vertical-align:middle;display:inline-block;}
   .kcard .who{color:var(--muted);font-size:11.5px;margin-top:6px;font-weight:600;}
+  .person-jump{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 14px;position:sticky;top:0;
+    background:var(--bg);z-index:5;-webkit-overflow-scrolling:touch;}
+  .person-jump .cat-chip{flex:none;background:var(--surface);}
+  .done-fold{margin-top:4px;}
+  .done-fold summary{cursor:pointer;list-style:none;color:var(--muted);font-size:12px;font-weight:700;
+    padding:8px 0;}
+  .done-fold summary::-webkit-details-marker{display:none;}
 
   /* ---------- 담당자별 ---------- */
   .person-sec{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);
@@ -991,6 +998,11 @@ function renderKanban(rows){
 
 function esc(s){ return (s||'').toString().replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
 
+function jumpToPerson(owner){
+  const el = document.getElementById('pcol-'+owner);
+  if(el) el.scrollIntoView({behavior:'smooth', block:'start'});
+}
+
 function splitOwners(s){
   return (s||'').split('/').map(x=>x.trim()).filter(Boolean);
 }
@@ -998,6 +1010,9 @@ function splitOwners(s){
 function renderByPerson(rows){
   const owners = [...new Set(ROWS.flatMap(r => splitOwners(r['담당자'])))].sort((a,b)=>a.localeCompare(b,'ko'));
   if(!owners.length){ document.getElementById('content').innerHTML = '<div class="loading">담당자 데이터가 없습니다.</div>'; return; }
+  let jumpHtml = '<div class="person-jump">' + owners.map(o =>
+    `<button class="cat-chip" style="border:2px solid ${avatarColor(o)}44;" onclick="jumpToPerson('${o}')">${esc(o)}</button>`
+  ).join('') + '</div>';
   let html = '<div class="kanban">';
   owners.forEach(owner => {
     const items = rows.filter(r => splitOwners(r['담당자']).includes(owner));
@@ -1005,26 +1020,29 @@ function renderByPerson(rows){
       const ia = STATUS_ORDER.indexOf(a['상태']); const ib = STATUS_ORDER.indexOf(b['상태']);
       return (ia===-1?99:ia) - (ib===-1?99:ib);
     });
-    const done = items.filter(r=>r['상태']==='완료').length;
+    const active = items.filter(r=>r['상태']!=='완료');
+    const done = items.filter(r=>r['상태']==='완료');
     const late = items.filter(isLate).length;
-    html += `<div class="kcol">
-      <h3><span class="p-avatar" style="width:22px;height:22px;font-size:10.5px;background:${avatarColor(owner)}">${esc(owner[0])}</span>
-        ${esc(owner)} · ${items.length}${late?` <span style="color:var(--hold);">⚠${late}</span>`:''}</h3>`;
-    items.forEach(r => {
+    const cardHtml = r => {
       const isLateR = isLate(r);
       const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
-      html += `<div class="kcard ${isLateR?'is-late':''}" onclick='openModal(${r._i})'>
+      return `<div class="kcard ${isLateR?'is-late':''}" onclick='openModal(${r._i})'>
         <div class="id"><span class="dot ${statusClass(r['상태'])}"></span>${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
         <div>${esc(detail)}</div>
         <div class="who">${esc(r['상태']||'-')}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
         ${r['마감일'] ? `<div class="who" style="${isLateR?'color:var(--hold)':''}">${esc(r['마감일'])}${isLateR?' ⚠ 지연':''}</div>` : ''}
       </div>`;
-    });
+    };
+    html += `<div class="kcol" id="pcol-${esc(owner)}">
+      <h3><span class="p-avatar" style="width:22px;height:22px;font-size:10.5px;background:${avatarColor(owner)}">${esc(owner[0])}</span>
+        ${esc(owner)} · ${items.length}${late?` <span style="color:var(--hold);">⚠${late}</span>`:''}</h3>`;
+    html += active.map(cardHtml).join('');
     if(!items.length) html += '<div class="loading">해당 조건에 맞는 업무가 없습니다.</div>';
+    if(done.length) html += `<details class="done-fold"><summary>✅ 완료 ${done.length}건</summary>${done.map(cardHtml).join('')}</details>`;
     html += '</div>';
   });
   html += '</div>';
-  document.getElementById('content').innerHTML = html;
+  document.getElementById('content').innerHTML = jumpHtml + html;
 }
 
 function openModal(i){
