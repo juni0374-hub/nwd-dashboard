@@ -285,6 +285,27 @@
   .add-form textarea{resize:vertical;}
   .closeBtn{float:right;cursor:pointer;color:var(--faint);font-size:22px;font-weight:700;}
 
+  /* ---------- 홈 히어로 ---------- */
+  .hero{text-align:center;padding:56px 20px 36px;}
+  .hero-logo{max-width:340px;width:60%;height:auto;animation:heroIn .6s cubic-bezier(.22,1,.36,1) backwards;}
+  @keyframes heroIn{from{opacity:0;transform:translateY(14px) scale(.96);}to{opacity:1;transform:translateY(0) scale(1);}}
+  .hero-sub{color:var(--muted);font-size:13.5px;font-weight:600;margin-top:16px;}
+  .hero-stats{display:flex;justify-content:center;gap:28px;margin-top:22px;flex-wrap:wrap;}
+  .hero-stats .hs{text-align:center;}
+  .hero-stats .hs b{display:block;font-size:26px;font-weight:800;color:var(--text);letter-spacing:-.5px;}
+  .hero-stats .hs span{color:var(--faint);font-size:11.5px;font-weight:600;}
+  .launch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;
+    max-width:980px;margin:0 auto;padding:0 10px 40px;}
+  .launch-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-lg);
+    padding:20px;cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .15s ease,box-shadow .15s ease,border-color .15s ease;
+    animation:cardIn .4s ease backwards;}
+  .launch-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg);border-color:var(--accent);}
+  .launch-card:active{transform:translateY(-1px) scale(.98);}
+  .launch-card img{width:34px;height:34px;object-fit:contain;margin-bottom:12px;}
+  .launch-card .lc-title{font-size:15px;font-weight:800;margin-bottom:4px;}
+  .launch-card .lc-desc{font-size:12px;color:var(--muted);line-height:1.5;}
+
   /* ---------- 모바일 ---------- */
   #mtopbar{display:none;position:sticky;top:0;z-index:40;background:var(--surface);
     border-bottom:1px solid var(--border-soft);padding:14px 18px;align-items:center;gap:10px;}
@@ -361,13 +382,14 @@
 
 <div id="mtopbar">
   <button id="menuBtn" onclick="openMenuSheet()">☰</button>
-  <div class="mtitle" id="mTitle">업무 통합관리</div>
+  <div class="mtitle" id="mTitle">홈</div>
 </div>
 
 <div id="sidebar">
   <div class="sb-title"><img src="nwd-logo.png" alt="NWD"><span class="sb-title-txt">나워뎁 업무 허브<span class="sub">실시간 구글시트 연동</span></span></div>
+  <div class="sb-item active" data-ch="home" data-label="홈"><span class="ic">🏠</span> 홈</div>
   <div class="sb-group">업무</div>
-  <div class="sb-item active" data-ch="tasks" data-label="업무 통합관리"><span class="ic">📋</span> 업무 통합관리</div>
+  <div class="sb-item" data-ch="tasks" data-label="업무 통합관리"><span class="ic">📋</span> 업무 통합관리</div>
   <div class="sb-item" data-ch="daily" data-label="데일리 업무"><span class="ic">🗓</span> 데일리 업무</div>
   <div class="sb-group">생산 · 공장</div>
   <div class="sb-item" data-ch="schedule" data-label="생산 일정"><span class="ic">📅</span> 생산 일정</div>
@@ -382,8 +404,18 @@
 <div id="main">
 <div class="wrap">
 
+  <!-- ========== 홈 (히어로) ========== -->
+  <div class="channel active" id="ch-home">
+    <div class="hero">
+      <img class="hero-logo" src="nwd-logo-full.png" alt="NIGHTWORKDEPT.">
+      <div class="hero-sub" id="heroDate">-</div>
+      <div class="hero-stats" id="heroStats"></div>
+    </div>
+    <div class="launch-grid" id="launchGrid"></div>
+  </div>
+
   <!-- ========== 업무 통합관리 ========== -->
-  <div class="channel active" id="ch-tasks">
+  <div class="channel" id="ch-tasks">
     <header>
       <div>
         <h1>📋 업무 통합관리</h1>
@@ -429,15 +461,16 @@
 
 <!-- 모바일 바텀 내비게이션 -->
 <div id="bottomnav">
-  <div class="bn-item active" data-ch="tasks" data-label="업무 통합관리"><span class="bn-ic">📋</span>업무</div>
+  <div class="bn-item active" data-ch="home" data-label="홈"><span class="bn-ic">🏠</span>홈</div>
+  <div class="bn-item" data-ch="tasks" data-label="업무 통합관리"><span class="bn-ic">📋</span>업무</div>
   <div class="bn-item" data-ch="schedule" data-label="생산 일정"><span class="bn-ic">📅</span>생산</div>
-  <div class="bn-item" data-ch="handling" data-label="핸들링 시트"><span class="bn-ic">🧵</span>핸들링</div>
   <div class="bn-item" id="bnMore" onclick="openMenuSheet()"><span class="bn-ic">⋯</span>전체</div>
 </div>
 
 <!-- 모바일 전체 메뉴 바텀시트 -->
 <div id="menuSheetOverlay" onclick="closeMenuSheet()"></div>
 <div id="menuSheet">
+  <div class="ms-item" data-ch="home" data-label="홈"><span class="ic">🏠</span> 홈</div>
   <div class="ms-group">업무</div>
   <div class="ms-item" data-ch="tasks" data-label="업무 통합관리"><span class="ic">📋</span> 업무 통합관리</div>
   <div class="ms-item" data-ch="daily" data-label="데일리 업무"><span class="ic">🗓</span> 데일리 업무</div>
@@ -491,7 +524,7 @@ domObserver_.observe(document.body, {childList:true, subtree:true});
 
 /* ---------- 네비게이션 3D 아이콘 ---------- */
 const ICON3D = {
-  tasks:'Clipboard', daily:'Spiral%20calendar', schedule:'Calendar', handling:'Thread',
+  home:'House', tasks:'Clipboard', daily:'Spiral%20calendar', schedule:'Calendar', handling:'Thread',
   line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin'
 };
 function icon3dUrl_(name){
@@ -506,6 +539,46 @@ function apply3DIcons(){
   });
 }
 apply3DIcons();
+
+/* ---------- 홈 히어로 ---------- */
+const LAUNCH_ITEMS = [
+  {ch:'tasks', icon:'Clipboard', title:'업무 통합관리', desc:'전체 업무 현황을 보드/리스트로'},
+  {ch:'daily', icon:'Spiral%20calendar', title:'데일리 업무', desc:'담당자별 오늘의 진행 내용'},
+  {ch:'schedule', icon:'Calendar', title:'생산 일정', desc:'시작일·소요일·예상 납기'},
+  {ch:'handling', icon:'Thread', title:'핸들링 시트', desc:'원단·공장·단가·작업지시서'},
+  {ch:'line27', icon:'Package', title:'나워뎁 라인 시트', desc:'시즌 라인업 (사진 포함)'},
+  {ch:'mainwork', icon:'Triangular%20ruler', title:'메인 작지 모음', desc:'디자인/공장 작업지시서'},
+  {ch:'samplework', icon:'Safety%20pin', title:'샘플 작지 모음', desc:'샘플 제작용 작업지시서'},
+];
+function renderLaunchGrid(){
+  const el = document.getElementById('launchGrid');
+  if(!el) return;
+  el.innerHTML = LAUNCH_ITEMS.map(it => `
+    <div class="launch-card" onclick="switchChannel('${it.ch}');setActiveNav('${it.ch}');">
+      <img src="${icon3dUrl_(it.icon)}" alt="">
+      <div class="lc-title">${it.title}</div>
+      <div class="lc-desc">${it.desc}</div>
+    </div>`).join('');
+}
+function renderHeroStats(){
+  const dateEl = document.getElementById('heroDate');
+  if(!dateEl) return;
+  const days = ['일','월','화','수','목','금','토'];
+  const now = new Date();
+  dateEl.textContent = `${now.getFullYear()}.${now.getMonth()+1}.${now.getDate()} (${days[now.getDay()]}) 기준`;
+  if(typeof ROWS === 'undefined' || !ROWS.length) return;
+  const wip = ROWS.filter(r=>r['상태']==='진행 중').length;
+  const done = ROWS.filter(r=>r['상태']==='완료').length;
+  const late = ROWS.filter(isLate).length;
+  document.getElementById('heroStats').innerHTML = `
+    <div class="hs"><b>${ROWS.length}</b><span>전체 업무</span></div>
+    <div class="hs"><b>${wip}</b><span>진행 중</span></div>
+    <div class="hs"><b>${done}</b><span>완료</span></div>
+    <div class="hs"><b style="${late?'color:var(--hold)':''}">${late}</b><span>마감 지남</span></div>
+  `;
+}
+renderLaunchGrid();
+try{ renderHeroStats(); }catch(e){}
 
 
 const MOBILE_Q = window.matchMedia('(max-width:860px)');
@@ -949,6 +1022,7 @@ async function loadTasks(manual){
     fillOwnerFilter();
     renderCards();
     render();
+    renderHeroStats();
   }catch(e){
     document.getElementById('content').innerHTML = '<div class="err">불러오기 실패: '+e.message+'<br>구글시트 공유設定(링크가 있는 모든 사용자 보기 가능)이 꺼져있을 수 있어요.</div>';
   }
