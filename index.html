@@ -348,6 +348,26 @@
 
   /* ---------- 출석체크 ---------- */
   .attend-btns{margin-top:14px;}
+  .qa-row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:720px;margin:0 auto 22px;}
+  .qa-pill{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--border-soft);
+    border-radius:99px;padding:8px 16px 8px 8px;cursor:pointer;box-shadow:var(--shadow-sm);
+    transition:transform .12s ease,box-shadow .12s ease;min-width:180px;}
+  .qa-pill:hover{transform:translateY(-2px);box-shadow:var(--shadow-md);}
+  .qa-pill:active{transform:translateY(0) scale(.97);}
+  .qa-pill .p-avatar{width:32px;height:32px;font-size:12px;flex:none;}
+  .qa-info{flex:1;min-width:0;}
+  .qa-name{font-size:13px;font-weight:800;}
+  .qa-sub{font-size:10.5px;color:var(--faint);font-weight:600;margin-top:1px;}
+  .qa-ic{font-size:16px;flex:none;}
+  .qa-pill.qa-in{border-color:var(--wip);background:var(--wip-bg,rgba(249,115,22,.05));}
+  .qa-pill.qa-done{border-color:var(--ok);background:var(--ok-bg,rgba(34,197,94,.04));cursor:default;}
+  .qa-pill.qa-done:hover{transform:none;box-shadow:var(--shadow-sm);}
+
+  #toastBox{position:fixed;left:50%;bottom:30px;transform:translate(-50%,20px);background:var(--text);
+    color:var(--bg);padding:13px 22px;border-radius:99px;font-size:13.5px;font-weight:700;
+    box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:200;opacity:0;pointer-events:none;
+    transition:opacity .25s ease,transform .25s ease;}
+  #toastBox.show{opacity:1;transform:translate(-50%,0);}
 
   /* ---------- 모바일 ---------- */
   #mtopbar{display:none;position:sticky;top:0;z-index:40;background:var(--surface);
@@ -457,6 +477,7 @@
       <div class="hero-sub" id="heroDate">-</div>
       <div class="hero-stats" id="heroStats"></div>
     </div>
+    <div class="qa-row" id="homeAttendWidget"><div class="loading" style="width:100%;">출석 현황 불러오는 중...</div></div>
     <div class="cal-wrap" id="calWrap"><div class="loading">달력 불러오는 중...</div></div>
     <div class="launch-grid" id="launchGrid"></div>
   </div>
@@ -571,6 +592,8 @@
 
 <script>
 const SHEET_ID = "1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z";
+const API_URL = "https://script.google.com/macros/s/AKfycbxj-tpD9FrWny6WKn7oWVzKl8eBRF1K3UopfyCiv4APkJFgUQK-R1cweq6SmNG6FVZG/exec";
+const API_TOKEN = "nwd2026!team";
 
 /* ---------- 인터랙션: 진행률 바 애니메이션 + 숫자 카운트업 ---------- */
 function animateBar_(el){
@@ -664,6 +687,7 @@ function renderHeroStats(){
 }
 renderLaunchGrid();
 try{ renderHeroStats(); }catch(e){}
+loadAttendance();
 
 
 const MOBILE_Q = window.matchMedia('(max-width:860px)');
@@ -947,63 +971,117 @@ async function submitLeaveRequest(){
 /* ---------- 출석체크 ---------- */
 const TEAM_NAMES = ['신주은','김규태','윤태섭','김채린'];
 let ATTEND_RECORDS = [];
+let ATTEND_AUTO_DONE = false;
 
 async function loadAttendance(force){
   const el = document.getElementById('attendContent');
-  if(force) el.innerHTML = '<div class="loading">불러오는 중...</div>';
+  if(force && el) el.innerHTML = '<div class="loading">불러오는 중...</div>';
   const now = new Date();
-  document.getElementById('attendDate').textContent = `${now.getMonth()+1}.${now.getDate()}`;
+  const dEl = document.getElementById('attendDate');
+  if(dEl) dEl.textContent = `${now.getMonth()+1}.${now.getDate()}`;
   try{
     const r = await postApi({action:'getAttendanceToday'});
     if(!r.ok) throw new Error(r.error||'불러오기 실패');
     ATTEND_RECORDS = r.records || [];
     GENERIC_LOADED['attendance'] = true;
     renderAttendance();
+    maybeAutoCheckin();
   }catch(e){
-    el.innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
+    if(el) el.innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
+    const w = document.getElementById('homeAttendWidget');
+    if(w) w.innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
   }
 }
 
-function renderAttendance(){
-  const el = document.getElementById('attendContent');
-  const names = (LEAVE_DATA && LEAVE_DATA.length) ? LEAVE_DATA.map(p=>p['직원명']) : TEAM_NAMES;
-  el.innerHTML = '<div class="pov-grid">' + names.map(name => {
-    const rec = ATTEND_RECORDS.find(r => r.name === name);
-    const inT = rec ? rec.checkIn : '';
-    const outT = rec ? rec.checkOut : '';
-    const state = outT ? 'done' : inT ? 'in' : 'none';
-    const chipLabel = state==='done' ? '근무 완료' : state==='in' ? '근무 중' : '출근 전';
-    const chipClass = state==='done' ? 'st-완료' : state==='in' ? 'st-진행중' : 'st-예정';
-    return `<div class="pov-card leave-card tier-${state==='done'?'ok':state==='in'?'low':'none'}">
-      <div class="pov-head">
-        <span class="p-avatar" style="background:${avatarColor(name)}">${esc(name.slice(0,1))}</span>
-        <div><div class="pname">${esc(name)}</div></div>
-        <span class="chip ${chipClass}" style="margin-left:auto;">${chipLabel}</span>
-      </div>
-      <div class="pov-stats">
-        <div class="hs"><b style="font-size:17px;">${inT||'-'}</b><span>출근</span></div>
-        <div class="hs"><b style="font-size:17px;">${outT||'-'}</b><span>퇴근</span></div>
-      </div>
-      <div class="attend-btns">
-        ${!inT ? `<button class="btn primary" style="width:100%;" onclick="doCheckIn('${esc(name)}')">✅ 출근하기</button>` :
-          !outT ? `<button class="btn" style="width:100%;" onclick="doCheckOut('${esc(name)}')">🚪 퇴근하기</button>` :
-          `<div class="done-fold-badge">오늘 근무 완료</div>`}
-      </div>
-    </div>`;
-  }).join('') + '</div>';
+function attendState(name){
+  const rec = ATTEND_RECORDS.find(r => r.name === name);
+  const inT = rec ? rec.checkIn : '';
+  const outT = rec ? rec.checkOut : '';
+  const state = outT ? 'done' : inT ? 'in' : 'none';
+  return {inT, outT, state};
 }
 
-async function doCheckIn(name){
+function renderAttendance(){
+  const names = (LEAVE_DATA && LEAVE_DATA.length) ? LEAVE_DATA.map(p=>p['직원명']) : TEAM_NAMES;
+
+  // 전체 카드 (출석체크 채널)
+  const fullEl = document.getElementById('attendContent');
+  if(fullEl){
+    fullEl.innerHTML = '<div class="pov-grid">' + names.map(name => {
+      const {inT, outT, state} = attendState(name);
+      const chipLabel = state==='done' ? '근무 완료' : state==='in' ? '근무 중' : '출근 전';
+      const chipClass = state==='done' ? 'st-완료' : state==='in' ? 'st-진행중' : 'st-예정';
+      return `<div class="pov-card leave-card tier-${state==='done'?'ok':state==='in'?'low':'none'}">
+        <div class="pov-head">
+          <span class="p-avatar" style="background:${avatarColor(name)}">${esc(name.slice(0,1))}</span>
+          <div><div class="pname">${esc(name)}</div></div>
+          <span class="chip ${chipClass}" style="margin-left:auto;">${chipLabel}</span>
+        </div>
+        <div class="pov-stats">
+          <div class="hs"><b style="font-size:17px;">${inT||'-'}</b><span>출근</span></div>
+          <div class="hs"><b style="font-size:17px;">${outT||'-'}</b><span>퇴근</span></div>
+        </div>
+        <div class="attend-btns">
+          ${!inT ? `<button class="btn primary" style="width:100%;" onclick="doCheckIn('${esc(name)}')">✅ 출근하기</button>` :
+            !outT ? `<button class="btn" style="width:100%;" onclick="doCheckOut('${esc(name)}')">🚪 퇴근하기</button>` :
+            `<div class="done-fold-badge">오늘 근무 완료</div>`}
+        </div>
+      </div>`;
+    }).join('') + '</div>';
+  }
+
+  // 홈 화면 간편 위젯
+  const wEl = document.getElementById('homeAttendWidget');
+  if(wEl){
+    wEl.innerHTML = names.map(name => {
+      const {inT, outT, state} = attendState(name);
+      const sub = state==='done' ? `${inT}~${outT}` : state==='in' ? `${inT} 출근` : '탭하여 출근';
+      const action = state==='none' ? `doCheckIn('${esc(name)}')` : state==='in' ? `doCheckOut('${esc(name)}')` : '';
+      return `<div class="qa-pill qa-${state}" ${action?`onclick="${action}"`:''}>
+        <span class="p-avatar" style="background:${avatarColor(name)}">${esc(name.slice(0,1))}</span>
+        <div class="qa-info"><div class="qa-name">${esc(name)}</div><div class="qa-sub">${sub}</div></div>
+        <span class="qa-ic">${state==='done'?'✅':state==='in'?'🚪':'👉'}</span>
+      </div>`;
+    }).join('');
+  }
+}
+
+function maybeAutoCheckin(){
+  if(ATTEND_AUTO_DONE) return;
+  const name = new URLSearchParams(location.search).get('autocheckin');
+  if(!name) return;
+  ATTEND_AUTO_DONE = true;
+  const {inT} = attendState(name);
+  if(inT) return;
+  doCheckIn(name, true);
+}
+
+async function doCheckIn(name, silent){
   try{
     const r = await postApi({action:'checkIn', name});
-    if(r.ok){ loadAttendance(true); } else alert('❌ ' + (r.error||'실패'));
-  }catch(e){ alert('❌ 네트워크 오류: ' + e.message); }
+    if(r.ok){
+      loadAttendance(true);
+      if(silent) showToast(`✅ ${name}님 ${r.time||''} 출근 처리됐습니다`);
+    } else if(!silent) alert('❌ ' + (r.error||'실패'));
+  }catch(e){ if(!silent) alert('❌ 네트워크 오류: ' + e.message); }
 }
 async function doCheckOut(name){
   try{
     const r = await postApi({action:'checkOut', name});
     if(r.ok){ loadAttendance(true); } else alert('❌ ' + (r.error||'실패'));
   }catch(e){ alert('❌ 네트워크 오류: ' + e.message); }
+}
+function showToast(msg){
+  let t = document.getElementById('toastBox');
+  if(!t){
+    t = document.createElement('div');
+    t.id = 'toastBox';
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._hideTimer);
+  t._hideTimer = setTimeout(()=> t.classList.remove('show'), 4000);
 }
 
 /* ---------- 홈 달력 ---------- */
@@ -1331,8 +1409,6 @@ function renderDaily(ch, items){
 
 /* ========== 업무 통합관리 ========== */
 const TASKS_GID = "2005214407";
-const API_URL = "https://script.google.com/macros/s/AKfycbxj-tpD9FrWny6WKn7oWVzKl8eBRF1K3UopfyCiv4APkJFgUQK-R1cweq6SmNG6FVZG/exec";
-const API_TOKEN = "nwd2026!team";
 let ROWS = [];
 let VIEW = 'list';
 
