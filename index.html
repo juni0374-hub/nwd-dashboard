@@ -124,6 +124,9 @@
     margin-bottom:8px;font-size:13px;cursor:pointer;box-shadow:var(--shadow-sm);}
   .kcard:hover{border-color:var(--accent);}
   .kcard.is-late{border-left:3px solid var(--hold);}
+  .kcard.is-wip{background:var(--wip-bg);border-color:#FF950055;}
+  .kcard.is-wip .dot{animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(255,149,0,.5);}50%{opacity:.5;box-shadow:0 0 0 4px rgba(255,149,0,0);}}
   .kcard .id{color:var(--faint);font-size:10.5px;font-weight:700;}
   .kcard .id .dot{margin-top:0;margin-right:4px;vertical-align:middle;display:inline-block;}
   .kcard .who{color:var(--muted);font-size:11.5px;margin-top:6px;font-weight:600;}
@@ -1025,8 +1028,9 @@ function renderByPerson(rows){
     const late = items.filter(isLate).length;
     const cardHtml = r => {
       const isLateR = isLate(r);
+      const isWip = r['상태']==='진행 중';
       const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
-      return `<div class="kcard ${isLateR?'is-late':''}" onclick='openModal(${r._i})'>
+      return `<div class="kcard ${isLateR?'is-late':''} ${isWip?'is-wip':''}" onclick='openModal(${r._i})'>
         <div class="id"><span class="dot ${statusClass(r['상태'])}"></span>${esc(r['업무 ID'])} · ${esc(r['업무명/과제'])}</div>
         <div>${esc(detail)}</div>
         <div class="who">${esc(r['상태']||'-')}${r['우선순위']==='1'?' · <span style="color:var(--hold);font-weight:700;">1순위</span>':''}</div>
