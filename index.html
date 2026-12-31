@@ -188,6 +188,9 @@
   .late-badge{color:var(--hold);font-weight:700;}
   .pbar-track{background:var(--surface-sunken);border-radius:99px;height:6px;overflow:hidden;margin:8px 0 2px;}
   .pbar-fill{height:100%;background:var(--accent);border-radius:99px;}
+  .kpi-filter{cursor:pointer;transition:transform .1s;border:2px solid transparent;}
+  .kpi-filter:hover{transform:translateY(-2px);}
+  .kpi-filter.active{border-color:var(--accent);}
 
   .loading{color:var(--muted);padding:50px 20px;text-align:center;font-size:13.5px;font-weight:600;}
   .err{color:var(--hold);padding:20px;font-size:13px;font-weight:600;}
@@ -322,7 +325,7 @@
         <button id="viewPerson" onclick="setView('person')">담당자별</button>
       </div>
       <select id="fOwner" onchange="render()"><option value="">담당자 전체</option></select>
-      <select id="fStatus" onchange="render()">
+      <select id="fStatus" onchange="OVERDUE_ONLY=false;renderCards();render()">
         <option value="">상태 전체</option>
         <option value="진행 중">진행 중</option>
         <option value="완료">완료</option>
@@ -759,11 +762,20 @@ function dailyCardHtml(item){
   </div>`;
 }
 
+let DAILY_ITEMS = [];
+let DAILY_FILTER = '전체';
+function setDailyFilter(owner){ DAILY_FILTER = owner; renderDaily('daily', DAILY_ITEMS); }
+
 function renderDaily(ch, items){
+  DAILY_ITEMS = items;
   const el = document.getElementById('ch-'+ch);
   const owners = [...new Set(items.flatMap(r => splitOwners(r.owner)))];
-  let html = '';
-  owners.forEach(owner => {
+  let html = '<div class="cat-filter">' +
+    `<button class="cat-chip ${DAILY_FILTER==='전체'?'active':''}" onclick="setDailyFilter('전체')">전체</button>` +
+    owners.map(o => `<button class="cat-chip ${DAILY_FILTER===o?'active':''}" onclick="setDailyFilter('${o}')">${esc(o)}</button>`).join('') +
+    '</div>';
+  const shownOwners = DAILY_FILTER==='전체' ? owners : owners.filter(o=>o===DAILY_FILTER);
+  shownOwners.forEach(owner => {
     const list = items.filter(r => splitOwners(r.owner).includes(owner));
     const done = list.filter(r=>r.status==='완료').length;
     html += `<details class="person-sec" open>
@@ -778,7 +790,7 @@ function renderDaily(ch, items){
       <div class="person-body">${list.map(dailyCardHtml).join('')}</div>
     </details>`;
   });
-  el.querySelector('.g-body').innerHTML = html || '<div class="loading">표시할 데이터가 없습니다.</div>';
+  el.querySelector('.g-body').innerHTML = html;
 }
 
 /* ========== 업무 통합관리 ========== */
@@ -826,16 +838,29 @@ function renderCards(){
   ROWS.forEach(r => { const s=r['상태']||'미정'; byStatus[s]=(byStatus[s]||0)+1; });
   const late = ROWS.filter(isLate).length;
   const cards = [
-    {n: total, l: '전체', ic:'📋', bg:'var(--accent-weak)'},
-    {n: byStatus['진행 중']||0, l: '진행 중', ic:'🟡', bg:'var(--wip-bg)'},
-    {n: byStatus['완료']||0, l: '완료', ic:'✅', bg:'var(--ok-bg)'},
-    {n: byStatus['예정']||0, l: '예정', ic:'📌', bg:'var(--todo-bg)'},
-    {n: byStatus['보류']||0, l: '보류', ic:'⏸', bg:'var(--hold-bg)'},
-    {n: late, l: '마감 지남', ic:'⚠️', bg:'var(--hold-bg)'},
+    {n: total, l: '전체', ic:'📋', bg:'var(--accent-weak)', key:''},
+    {n: byStatus['진행 중']||0, l: '진행 중', ic:'🟡', bg:'var(--wip-bg)', key:'진행 중'},
+    {n: byStatus['완료']||0, l: '완료', ic:'✅', bg:'var(--ok-bg)', key:'완료'},
+    {n: byStatus['예정']||0, l: '예정', ic:'📌', bg:'var(--todo-bg)', key:'예정'},
+    {n: byStatus['보류']||0, l: '보류', ic:'⏸', bg:'var(--hold-bg)', key:'보류'},
+    {n: late, l: '마감 지남', ic:'⚠️', bg:'var(--hold-bg)', key:'__late'},
   ];
   document.getElementById('cards').innerHTML = cards.map(c=>
-    `<div class="kpi"><div class="ico" style="background:${c.bg}">${c.ic}</div><div class="num">${c.n}</div><div class="label">${c.l}</div></div>`
+    `<div class="kpi kpi-filter ${(c.key==='__late'?OVERDUE_ONLY:(!OVERDUE_ONLY && document.getElementById('fStatus').value===c.key))?'active':''}" onclick="setKpiFilter('${c.key}')"><div class="ico" style="background:${c.bg}">${c.ic}</div><div class="num">${c.n}</div><div class="label">${c.l}</div></div>`
   ).join('');
+}
+
+let OVERDUE_ONLY = false;
+function setKpiFilter(key){
+  if(key === '__late'){
+    OVERDUE_ONLY = !OVERDUE_ONLY;
+    document.getElementById('fStatus').value = '';
+  } else {
+    OVERDUE_ONLY = false;
+    document.getElementById('fStatus').value = document.getElementById('fStatus').value===key ? '' : key;
+  }
+  renderCards();
+  render();
 }
 
 function parseDate(s){
@@ -855,12 +880,22 @@ function filtered(){
   const owner = document.getElementById('fOwner').value;
   const status = document.getElementById('fStatus').value;
   const q = document.getElementById('fSearch').value.trim().toLowerCase();
-  return ROWS.filter(r => {
+  let list = ROWS.filter(r => {
     if(owner && r['담당자'] !== owner) return false;
     if(status && r['상태'] !== status) return false;
+    if(OVERDUE_ONLY && !isLate(r)) return false;
     if(q && !((r['업무명/과제']||'')+(r['세부 내용 및 완료 기준']||'')).toLowerCase().includes(q)) return false;
     return true;
   });
+  const dueTime = r => { const d = parseDate(r['마감일']); return d ? d.getTime() : Infinity; };
+  list.sort((a,b) => {
+    const lateA = isLate(a), lateB = isLate(b);
+    if(lateA !== lateB) return lateA ? -1 : 1;
+    const prioA = a['우선순위']==='1', prioB = b['우선순위']==='1';
+    if(prioA !== prioB) return prioA ? -1 : 1;
+    return dueTime(a) - dueTime(b);
+  });
+  return list;
 }
 
 function setView(v){
