@@ -186,6 +186,8 @@
   .sched-row{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:6px;}
   .sched-row .arrow{color:var(--faint);}
   .late-badge{color:var(--hold);font-weight:700;}
+  .pbar-track{background:var(--surface-sunken);border-radius:99px;height:6px;overflow:hidden;margin:8px 0 2px;}
+  .pbar-fill{height:100%;background:var(--accent);border-radius:99px;}
 
   .loading{color:var(--muted);padding:50px 20px;text-align:center;font-size:13.5px;font-weight:600;}
   .err{color:var(--hold);padding:20px;font-size:13px;font-weight:600;}
@@ -443,6 +445,8 @@ function switchChannel(ch){
       loadHandling(ch, el.dataset.gid, el.dataset.title, el.dataset.desc);
     } else if(ch === 'schedule'){
       loadSchedule(ch, el.dataset.gid, el.dataset.title, el.dataset.desc);
+    } else if(ch === 'daily'){
+      loadDaily(ch, el.dataset.gid, el.dataset.title, el.dataset.desc);
     } else {
       loadGeneric(ch, el.dataset.gid, el.dataset.title, el.dataset.desc);
     }
@@ -710,6 +714,71 @@ function renderSchedule(ch, data){
     html += '</div>';
   }
   el.querySelector('.g-body').innerHTML = html;
+}
+
+/* ========== 데일리 업무 (담당자별 커스텀 카드) ========== */
+async function loadDaily(ch, gid, title, desc){
+  const el = document.getElementById('ch-'+ch);
+  el.innerHTML = `<header><div><h1>${title}</h1><div class="sub">${desc||''} · 마지막 갱신: <span class="t-${ch}">-</span></div></div>
+    <div class="headerbtns"><button class="btn" onclick="GENERIC_LOADED['${ch}']=null;loadDaily('${ch}','${gid}','${title}','${desc}')">🔄 새로고침</button>
+    <a class="btn" target="_blank" href="https://docs.google.com/spreadsheets/d/${SHEET_ID}/edit?gid=${gid}">시트 열기 ↗</a></div></header>
+    <div class="g-body"><div class="loading">불러오는 중...</div></div>`;
+  try{
+    const res = await fetch(csvUrl(gid), {cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP '+res.status);
+    const text = await res.text();
+    const rows2d = parseCSV(text).filter(r => r.some(c => (c||'').trim() !== ''));
+    const header = rows2d[0];
+    const idx = {}; header.forEach((h,n)=>idx[h.trim()]=n);
+    const items = rows2d.slice(1).filter(r=>(r[idx['핵심 업무']]||'').trim()).map((r,n)=>({
+      _i:n, owner:r[idx['담당자']]||'', task:r[idx['핵심 업무']]||'',
+      progress:r[idx['실제 진행 내용']]||'', status:r[idx['상태']]||'',
+      pct:r[idx['진행률(%)']]||'', done:r[idx['완료/산출물']]||'',
+      issue:r[idx['막힌 점/이슈']]||'', next:r[idx['내일 할 일']]||''
+    }));
+    GENERIC_LOADED[ch] = true;
+    el.querySelector('.t-'+ch).textContent = new Date().toLocaleString('ko-KR');
+    renderDaily(ch, items);
+  }catch(e){
+    el.querySelector('.g-body').innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
+  }
+}
+
+function dailyCardHtml(item){
+  const pctNum = parseInt((item.pct||'').replace('%',''), 10);
+  return `<div class="pcard">
+    <div class="pcard-top">
+      <span class="pcard-title">${esc(item.task)}</span>
+      ${item.status ? `<span class="chip ${statusClass(item.status)}">${esc(item.status)}</span>` : ''}
+    </div>
+    ${!isNaN(pctNum) ? `<div class="pbar-track"><div class="pbar-fill" style="width:${pctNum}%;"></div></div>` : ''}
+    ${item.progress ? `<div class="pcard-note">💬 ${esc(item.progress)}</div>` : ''}
+    ${item.done ? `<div class="pcard-note" style="color:var(--ok);">✅ ${esc(item.done)}</div>` : ''}
+    ${item.issue ? `<div class="pcard-note" style="color:var(--hold);">⚠ ${esc(item.issue)}</div>` : ''}
+    ${item.next ? `<div class="pcard-note" style="color:var(--accent-text);font-weight:600;">➡ 내일: ${esc(item.next)}</div>` : ''}
+  </div>`;
+}
+
+function renderDaily(ch, items){
+  const el = document.getElementById('ch-'+ch);
+  const owners = [...new Set(items.flatMap(r => splitOwners(r.owner)))];
+  let html = '';
+  owners.forEach(owner => {
+    const list = items.filter(r => splitOwners(r.owner).includes(owner));
+    const done = list.filter(r=>r.status==='완료').length;
+    html += `<details class="person-sec" open>
+      <summary>
+        <span class="p-avatar" style="background:${avatarColor(owner)}">${esc(owner[0])}</span>
+        <span class="p-info">
+          <span class="pname">${esc(owner)}</span>
+          <span class="pstats">총 ${list.length}건 · 완료 ${done}</span>
+        </span>
+        <span class="chev-d">›</span>
+      </summary>
+      <div class="person-body">${list.map(dailyCardHtml).join('')}</div>
+    </details>`;
+  });
+  el.querySelector('.g-body').innerHTML = html || '<div class="loading">표시할 데이터가 없습니다.</div>';
 }
 
 /* ========== 업무 통합관리 ========== */
