@@ -1001,6 +1001,10 @@ function renderByPerson(rows){
   let html = '<div class="kanban">';
   owners.forEach(owner => {
     const items = rows.filter(r => splitOwners(r['담당자']).includes(owner));
+    items.sort((a,b) => {
+      const ia = STATUS_ORDER.indexOf(a['상태']); const ib = STATUS_ORDER.indexOf(b['상태']);
+      return (ia===-1?99:ia) - (ib===-1?99:ib);
+    });
     const done = items.filter(r=>r['상태']==='완료').length;
     const late = items.filter(isLate).length;
     html += `<div class="kcol">
