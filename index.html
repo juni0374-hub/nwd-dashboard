@@ -239,6 +239,18 @@
   .modal .row{margin-bottom:14px;}
   .modal .k{color:var(--muted);font-size:11.5px;margin-bottom:4px;font-weight:700;}
   .modal .v{white-space:pre-wrap;font-size:13.5px;line-height:1.6;color:var(--text2);font-weight:500;}
+  .edit-box{margin-top:18px;padding-top:16px;border-top:1px solid var(--border-soft);}
+  .edit-h{font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text2);}
+  .edit-row{display:flex;gap:8px;}
+  .edit-row select,.edit-row input{flex:1;min-width:0;padding:9px 10px;border:1px solid var(--border);
+    border-radius:var(--r-sm);font-size:13px;background:var(--surface);color:var(--text2);}
+  #editMsg,#addMsg{margin-top:10px;font-size:12.5px;font-weight:600;color:var(--muted);}
+  .add-form{display:flex;flex-direction:column;gap:6px;}
+  .add-form label{font-size:12px;font-weight:700;color:var(--muted);margin-top:8px;}
+  .add-form input,.add-form textarea{padding:10px 12px;border:1px solid var(--border);border-radius:var(--r-sm);
+    font-size:13.5px;background:var(--surface);color:var(--text2);font-family:inherit;width:100%;
+    box-sizing:border-box;}
+  .add-form textarea{resize:vertical;}
   .closeBtn{float:right;cursor:pointer;color:var(--faint);font-size:22px;font-weight:700;}
 
   /* ---------- 모바일 ---------- */
@@ -346,6 +358,7 @@
         <div class="sub">마지막 갱신: <span id="updatedAt">-</span></div>
       </div>
       <div class="headerbtns">
+        <button class="btn" onclick="openAddModal()">➕ 새 업무</button>
         <button class="btn" onclick="loadTasks(true)">🔄 새로고침</button>
         <a class="btn" href="https://docs.google.com/spreadsheets/d/1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z/edit?gid=2005214407" target="_blank">시트 열기 ↗</a>
       </div>
@@ -827,6 +840,8 @@ function renderDaily(ch, items){
 
 /* ========== 업무 통합관리 ========== */
 const TASKS_GID = "2005214407";
+const API_URL = "https://script.google.com/macros/s/AKfycbxj-tpD9FrWny6WKn7oWVzKl8eBRF1K3UopfyCiv4APkJFgUQK-R1cweq6SmNG6FVZG/exec";
+const API_TOKEN = "nwd2026!team";
 let ROWS = [];
 let VIEW = 'list';
 
@@ -1096,10 +1111,78 @@ function openModal(i){
   fields.forEach(([k,l]) => {
     if(r[k]) html += `<div class="row"><div class="k">${l}</div><div class="v">${esc(r[k])}</div></div>`;
   });
+  html += `<div class="edit-box">
+    <div class="edit-h">✏️ 빠른 수정</div>
+    <div class="edit-row">
+      <select id="editStatus">
+        ${['예정','진행 중','보류','완료'].map(s=>`<option value="${s}" ${r['상태']===s?'selected':''}>${s}</option>`).join('')}
+      </select>
+      <input type="number" id="editPct" min="0" max="100" placeholder="진행률%" value="${esc(r['진행률(%)']).replace('#REF!','')}">
+      <button class="btn primary" onclick="saveTaskEdit('${r['업무 ID']}')">저장</button>
+    </div>
+    <div id="editMsg"></div>
+  </div>`;
   document.getElementById('modalBody').innerHTML = html;
   document.getElementById('overlay').classList.add('show');
 }
 function closeModal(){ document.getElementById('overlay').classList.remove('show'); }
+
+async function postApi(payload){
+  const res = await fetch(API_URL, {method:'POST', body: JSON.stringify({token: API_TOKEN, ...payload})});
+  return res.json();
+}
+
+async function saveTaskEdit(id){
+  const msg = document.getElementById('editMsg');
+  msg.textContent = '저장 중...';
+  const fields = {
+    '상태': document.getElementById('editStatus').value,
+  };
+  const pct = document.getElementById('editPct').value;
+  if(pct !== '') fields['진행률(%)'] = pct + '%';
+  try{
+    const r = await postApi({action:'updateTask', id, fields});
+    if(r.ok){ msg.textContent = '✅ 저장됨 (목록 새로고침 중...)'; setTimeout(()=>{ closeModal(); loadTasks(true); }, 600); }
+    else msg.textContent = '❌ ' + (r.error||'실패');
+  }catch(e){ msg.textContent = '❌ 네트워크 오류: ' + e.message; }
+}
+
+function openAddModal(){
+  const owners = [...new Set(ROWS.flatMap(r => splitOwners(r['담당자'])))].sort((a,b)=>a.localeCompare(b,'ko'));
+  let html = `<span class="closeBtn" onclick="closeModal()">×</span><h2>➕ 새 업무 추가</h2>
+    <div class="add-form">
+      <label>업무명/카테고리</label><input id="addCat" placeholder="예: 디자인, 마케팅/광고">
+      <label>세부 내용</label><textarea id="addDetail" rows="3" placeholder="구체적으로 무엇을 하는지"></textarea>
+      <label>담당자</label><input id="addOwner" list="ownerList" placeholder="담당자 이름">
+      <datalist id="ownerList">${owners.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+      <label>마감일 (YYYY.M.D)</label><input id="addDue" placeholder="2027.1.15">
+      <label><input type="checkbox" id="addPrio"> 1순위로 표시</label>
+      <button class="btn primary" onclick="submitNewTask()" style="margin-top:10px;width:100%;">추가하기</button>
+      <div id="addMsg"></div>
+    </div>`;
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
+}
+
+async function submitNewTask(){
+  const msg = document.getElementById('addMsg');
+  const cat = document.getElementById('addCat').value.trim();
+  const detail = document.getElementById('addDetail').value.trim();
+  const owner = document.getElementById('addOwner').value.trim();
+  const due = document.getElementById('addDue').value.trim();
+  const prio = document.getElementById('addPrio').checked;
+  if(!detail && !cat){ msg.textContent = '❌ 업무명이나 세부 내용 중 하나는 입력해주세요'; return; }
+  msg.textContent = '추가 중...';
+  const fields = {
+    '업무명/과제': cat, '세부 내용 및 완료 기준': detail, '담당자': owner, '마감일': due,
+    '우선순위': prio ? '1' : ''
+  };
+  try{
+    const r = await postApi({action:'addTask', fields});
+    if(r.ok){ msg.textContent = `✅ ${r.id} 추가됨 (목록 새로고침 중...)`; setTimeout(()=>{ closeModal(); loadTasks(true); }, 600); }
+    else msg.textContent = '❌ ' + (r.error||'실패');
+  }catch(e){ msg.textContent = '❌ 네트워크 오류: ' + e.message; }
+}
 
 loadTasks();
 setInterval(()=>loadTasks(false), 5*60*1000);
