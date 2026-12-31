@@ -320,8 +320,8 @@
     <div class="kpi-row" id="cards"></div>
     <div class="toolbar">
       <div class="segment">
-        <button class="active" id="viewList" onclick="setView('list')">리스트</button>
-        <button id="viewKanban" onclick="setView('kanban')">보드</button>
+        <button id="viewList" onclick="setView('list')">리스트</button>
+        <button class="active" id="viewKanban" onclick="setView('kanban')">보드</button>
         <button id="viewPerson" onclick="setView('person')">담당자별</button>
       </div>
       <select id="fOwner" onchange="render()"><option value="">담당자 전체</option></select>
@@ -796,7 +796,7 @@ function renderDaily(ch, items){
 /* ========== 업무 통합관리 ========== */
 const TASKS_GID = "2005214407";
 let ROWS = [];
-let VIEW = 'list';
+let VIEW = 'kanban';
 
 function toObjs(rows){
   const header = rows[0];
