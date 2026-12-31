@@ -355,9 +355,9 @@
     /* 바텀 내비게이션 */
     #bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;background:var(--surface);
       border-top:1px solid var(--border-soft);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom));}
-    .bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;
-      border-radius:12px;cursor:pointer;color:var(--muted);font-size:10.5px;font-weight:700;}
-    .bn-item .bn-ic{font-size:19px;width:22px;height:22px;display:flex;align-items:center;justify-content:center;}
+    .bn-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 1px;
+      border-radius:12px;cursor:pointer;color:var(--muted);font-size:9.5px;font-weight:700;}
+    .bn-item .bn-ic{font-size:17px;width:20px;height:20px;display:flex;align-items:center;justify-content:center;}
     .bn-item.active{color:var(--accent-text);}
 
     /* 전체 메뉴 바텀시트 */
@@ -465,6 +465,7 @@
   <div class="bn-item active" data-ch="home" data-label="홈"><span class="bn-ic">🏠</span>홈</div>
   <div class="bn-item" data-ch="tasks" data-label="업무 통합관리"><span class="bn-ic">📋</span>업무</div>
   <div class="bn-item" data-ch="schedule" data-label="생산 일정"><span class="bn-ic">📅</span>생산</div>
+  <div class="bn-item" data-ch="handling" data-label="핸들링 시트"><span class="bn-ic">🧵</span>핸들링</div>
   <div class="bn-item" id="bnMore" onclick="openMenuSheet()"><span class="bn-ic">⋯</span>전체</div>
 </div>
 
