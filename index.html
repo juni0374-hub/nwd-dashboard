@@ -87,6 +87,7 @@
   .task-card{background:var(--surface);border:1px solid var(--border-soft);border-radius:var(--r-md);
     padding:14px 16px;cursor:pointer;box-shadow:var(--shadow-sm);}
   .task-card:hover{border-color:var(--accent);box-shadow:var(--shadow-md);}
+  .task-card.is-late{border-left:3px solid var(--hold);}
   .tc-top{display:flex;align-items:flex-start;gap:10px;}
   .dot{width:8px;height:8px;border-radius:50%;flex:none;margin-top:6px;}
   .dot.st-예정{background:var(--todo);} .dot.st-진행중,.dot.st-진행\ 중{background:var(--wip);}
@@ -94,9 +95,13 @@
   .tc-title{font-size:14.5px;font-weight:700;flex:1;min-width:0;display:-webkit-box;
     -webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4;}
   .tc-chev{color:var(--faint);font-size:16px;flex:none;align-self:flex-start;margin-top:2px;}
-  .tc-note{font-size:12.5px;color:var(--muted);margin:6px 0 0 18px;line-height:1.5;
+  .tc-note{font-size:12.5px;color:var(--muted);margin:6px 0 0;line-height:1.5;
     display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
   .tc-meta{display:flex;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .status-sec{margin-bottom:22px;}
+  .status-sec-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;
+    color:var(--text2);margin-bottom:10px;}
+  .status-sec-h .cnt{color:var(--faint);font-weight:600;}
   .chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:var(--pill);
     font-size:11.5px;font-weight:700;}
   .chip.st-예정{background:var(--todo-bg);color:var(--todo);}
@@ -917,31 +922,42 @@ function render(){
   else renderByPerson(rows);
 }
 
+const STATUS_ORDER = ['진행 중','예정','보류','완료'];
+const STATUS_ICON = {'진행 중':'🟡','예정':'📌','보류':'⏸','완료':'✅'};
+
 function taskListHtml(rows){
-  let html = '<div class="task-list">';
-  rows.forEach(r => {
-    const late = isLate(r);
-    const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
-    const category = r['업무명/과제'] || '';
-    const note = r['이번 주 목표/다음 액션'] || r['이슈/요청사항'] || '';
-    html += `<div class="task-card" onclick='openModal(${r._i})'>
-      <div class="tc-top">
-        <span class="dot ${statusClass(r['상태'])}"></span>
-        <span class="tc-title">${esc(detail)}</span>
-        <span class="tc-chev">›</span>
-      </div>
-      ${note ? `<div class="tc-note">${esc(note)}</div>` : ''}
-      <div class="tc-meta">
-        <span class="chip ${statusClass(r['상태'])}">${esc(r['상태']||'-')}</span>
-        ${category ? `<span class="chip cat">${esc(category)}</span>` : ''}
-        ${r['우선순위']==='1' ? '<span class="chip prio">1순위</span>' : ''}
-        <span class="avatar" style="background:${avatarColor(r['담당자'])}22;color:${avatarColor(r['담당자'])}">${esc((r['담당자']||'?')[0])}</span>
-        <span class="meta-txt">${esc(r['담당자'])}</span>
-        ${r['마감일'] ? `<span class="meta-txt ${late?'late':''}">${late?'⚠ ':''}${esc(r['마감일'])}</span>` : ''}
-      </div>
-    </div>`;
+  const groups = {};
+  rows.forEach(r => { const s = r['상태'] || '미정'; (groups[s]=groups[s]||[]).push(r); });
+  const order = [...STATUS_ORDER, ...Object.keys(groups).filter(s=>!STATUS_ORDER.includes(s))];
+  let html = '';
+  order.forEach(status => {
+    const items = groups[status];
+    if(!items || !items.length) return;
+    html += `<div class="status-sec">
+      <div class="status-sec-h"><span class="dot ${statusClass(status)}"></span>${STATUS_ICON[status]||'•'} ${esc(status)} <span class="cnt">${items.length}</span></div>
+      <div class="task-list">`;
+    items.forEach(r => {
+      const late = isLate(r);
+      const detail = r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '(내용 없음)';
+      const category = r['업무명/과제'] || '';
+      const note = r['이번 주 목표/다음 액션'] || r['이슈/요청사항'] || '';
+      html += `<div class="task-card ${late?'is-late':''}" onclick='openModal(${r._i})'>
+        <div class="tc-top">
+          <span class="tc-title">${esc(detail)}</span>
+          <span class="tc-chev">›</span>
+        </div>
+        ${note ? `<div class="tc-note">${esc(note)}</div>` : ''}
+        <div class="tc-meta">
+          ${category ? `<span class="chip cat">${esc(category)}</span>` : ''}
+          ${r['우선순위']==='1' ? '<span class="chip prio">1순위</span>' : ''}
+          <span class="avatar" style="background:${avatarColor(r['담당자'])}22;color:${avatarColor(r['담당자'])}">${esc((r['담당자']||'?')[0])}</span>
+          <span class="meta-txt">${esc(r['담당자'])}</span>
+          ${r['마감일'] ? `<span class="meta-txt ${late?'late':''}">${late?'⚠ ':''}${esc(r['마감일'])}</span>` : ''}
+        </div>
+      </div>`;
+    });
+    html += '</div></div>';
   });
-  html += '</div>';
   return html;
 }
 
