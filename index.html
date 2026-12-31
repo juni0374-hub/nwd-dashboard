@@ -325,6 +325,30 @@
   .launch-card .lc-title{font-size:15px;font-weight:800;margin-bottom:4px;}
   .launch-card .lc-desc{font-size:12px;color:var(--muted);line-height:1.5;}
 
+  /* ---------- 홈 달력 ---------- */
+  .cal-wrap{max-width:720px;margin:0 auto 28px;padding:18px;background:var(--surface);
+    border:1px solid var(--border-soft);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);}
+  .cal-head{display:flex;align-items:center;justify-content:center;gap:18px;margin-bottom:14px;}
+  .cal-title{font-size:15.5px;font-weight:800;}
+  .cal-nav{background:var(--surface-sunken);border:none;border-radius:8px;width:30px;height:30px;
+    cursor:pointer;font-size:16px;color:var(--muted);font-weight:700;}
+  .cal-nav:hover{background:var(--accent-weak);color:var(--accent-text);}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;}
+  .cal-dow{margin-bottom:4px;}
+  .cal-dow div{text-align:center;font-size:11px;font-weight:700;color:var(--faint);padding-bottom:4px;}
+  .cal-cell{aspect-ratio:1;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;
+    align-items:center;justify-content:flex-start;padding:4px 2px;transition:background .12s ease;}
+  .cal-cell.empty{cursor:default;}
+  .cal-cell:not(.empty):hover{background:var(--surface-sunken);}
+  .cal-cell.is-today .cal-daynum{background:var(--accent);color:#fff;}
+  .cal-daynum{font-size:12px;font-weight:700;color:var(--text2);width:22px;height:22px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;}
+  .cal-dots{display:flex;gap:2px;margin-top:3px;flex-wrap:wrap;justify-content:center;}
+  .cal-dot{width:5px;height:5px;border-radius:50%;}
+
+  /* ---------- 출석체크 ---------- */
+  .attend-btns{margin-top:14px;}
+
   /* ---------- 모바일 ---------- */
   #mtopbar{display:none;position:sticky;top:0;z-index:40;background:var(--surface);
     border-bottom:1px solid var(--border-soft);padding:14px 18px;align-items:center;gap:10px;}
@@ -418,6 +442,7 @@
   <div class="sb-item" data-ch="mainwork" data-label="메인 작지 모음"><span class="ic">📐</span> 메인 작지 모음</div>
   <div class="sb-item" data-ch="samplework" data-label="샘플 작지 모음"><span class="ic">🧷</span> 샘플 작지 모음</div>
   <div class="sb-group">인사</div>
+  <div class="sb-item" data-ch="attendance" data-label="출석체크"><span class="ic">⏰</span> 출석체크</div>
   <div class="sb-item" data-ch="leave" data-label="연차관리"><span class="ic">🏖</span> 연차관리</div>
   <div class="sb-foot">원본 시트: <a href="https://docs.google.com/spreadsheets/d/1Of2dBfSfBMpfw-ZDG_Aej40raTOwAr2Z" target="_blank">열기 ↗</a></div>
 </div>
@@ -432,6 +457,7 @@
       <div class="hero-sub" id="heroDate">-</div>
       <div class="hero-stats" id="heroStats"></div>
     </div>
+    <div class="cal-wrap" id="calWrap"><div class="loading">달력 불러오는 중...</div></div>
     <div class="launch-grid" id="launchGrid"></div>
   </div>
 
@@ -493,6 +519,20 @@
     <div id="leaveContent"><div class="loading">불러오는 중...</div></div>
   </div>
 
+  <!-- ========== 출석체크 ========== -->
+  <div class="channel" id="ch-attendance">
+    <header>
+      <div>
+        <h1>⏰ 출석체크</h1>
+        <div class="sub">오늘(<span id="attendDate">-</span>) 출퇴근 현황</div>
+      </div>
+      <div class="headerbtns">
+        <button class="btn" onclick="loadAttendance(true)">🔄 새로고침</button>
+      </div>
+    </header>
+    <div id="attendContent"><div class="loading">불러오는 중...</div></div>
+  </div>
+
 </div>
 </div>
 
@@ -520,6 +560,7 @@
   <div class="ms-item" data-ch="mainwork" data-label="메인 작지 모음"><span class="ic">📐</span> 메인 작지 모음</div>
   <div class="ms-item" data-ch="samplework" data-label="샘플 작지 모음"><span class="ic">🧷</span> 샘플 작지 모음</div>
   <div class="ms-group">인사</div>
+  <div class="ms-item" data-ch="attendance" data-label="출석체크"><span class="ic">⏰</span> 출석체크</div>
   <div class="ms-item" data-ch="leave" data-label="연차관리"><span class="ic">🏖</span> 연차관리</div>
 </div>
 </div>
@@ -565,7 +606,7 @@ domObserver_.observe(document.body, {childList:true, subtree:true});
 /* ---------- 네비게이션 3D 아이콘 ---------- */
 const ICON3D = {
   home:'House', tasks:'Clipboard', daily:'Spiral%20calendar', schedule:'Calendar', handling:'Thread',
-  line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin', leave:'Palm%20tree'
+  line27:'Package', mainwork:'Triangular%20ruler', samplework:'Safety%20pin', leave:'Palm%20tree', attendance:'Alarm%20clock'
 };
 function icon3dUrl_(name){
   return `https://cdn.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/${name}/3D/${name.toLowerCase().replace(/%20/g,'_')}_3d.png`;
@@ -590,6 +631,7 @@ const LAUNCH_ITEMS = [
   {ch:'mainwork', icon:'Triangular%20ruler', title:'메인 작지 모음', desc:'디자인/공장 작업지시서'},
   {ch:'samplework', icon:'Safety%20pin', title:'샘플 작지 모음', desc:'샘플 제작용 작업지시서'},
   {ch:'leave', icon:'Palm%20tree', title:'연차관리', desc:'잔여 연차 현황 + 연차 신청'},
+  {ch:'attendance', icon:'Alarm%20clock', title:'출석체크', desc:'출근/퇴근 체크'},
 ];
 function renderLaunchGrid(){
   const el = document.getElementById('launchGrid');
@@ -685,6 +727,10 @@ function switchChannel(ch){
   el.classList.add('active');
   if(ch === 'leave' && !GENERIC_LOADED['leave']){
     loadLeave();
+    return;
+  }
+  if(ch === 'attendance' && !GENERIC_LOADED['attendance']){
+    loadAttendance();
     return;
   }
   if(el.dataset.gid && !GENERIC_LOADED[ch]){
@@ -894,6 +940,155 @@ async function submitLeaveRequest(){
     if(r.ok){ msg.textContent = `✅ ${r.days}일 신청 완료 (잔여 ${r.newRemain}일, 새로고침 중...)`; setTimeout(()=>{ closeModal(); loadLeave(true); }, 700); }
     else msg.textContent = '❌ ' + (r.error||'실패');
   }catch(e){ msg.textContent = '❌ 네트워크 오류: ' + e.message; }
+}
+
+/* ---------- 출석체크 ---------- */
+const TEAM_NAMES = ['신주은','김규태','윤태섭','김채린'];
+let ATTEND_RECORDS = [];
+
+async function loadAttendance(force){
+  const el = document.getElementById('attendContent');
+  if(force) el.innerHTML = '<div class="loading">불러오는 중...</div>';
+  const now = new Date();
+  document.getElementById('attendDate').textContent = `${now.getMonth()+1}.${now.getDate()}`;
+  try{
+    const r = await postApi({action:'getAttendanceToday'});
+    if(!r.ok) throw new Error(r.error||'불러오기 실패');
+    ATTEND_RECORDS = r.records || [];
+    GENERIC_LOADED['attendance'] = true;
+    renderAttendance();
+  }catch(e){
+    el.innerHTML = '<div class="err">불러오기 실패: '+e.message+'</div>';
+  }
+}
+
+function renderAttendance(){
+  const el = document.getElementById('attendContent');
+  const names = (LEAVE_DATA && LEAVE_DATA.length) ? LEAVE_DATA.map(p=>p['직원명']) : TEAM_NAMES;
+  el.innerHTML = '<div class="pov-grid">' + names.map(name => {
+    const rec = ATTEND_RECORDS.find(r => r.name === name);
+    const inT = rec ? rec.checkIn : '';
+    const outT = rec ? rec.checkOut : '';
+    const state = outT ? 'done' : inT ? 'in' : 'none';
+    const chipLabel = state==='done' ? '근무 완료' : state==='in' ? '근무 중' : '출근 전';
+    const chipClass = state==='done' ? 'st-완료' : state==='in' ? 'st-진행중' : 'st-예정';
+    return `<div class="pov-card leave-card tier-${state==='done'?'ok':state==='in'?'low':'none'}">
+      <div class="pov-head">
+        <span class="p-avatar" style="background:${avatarColor(name)}">${esc(name.slice(0,1))}</span>
+        <div><div class="pname">${esc(name)}</div></div>
+        <span class="chip ${chipClass}" style="margin-left:auto;">${chipLabel}</span>
+      </div>
+      <div class="pov-stats">
+        <div class="hs"><b style="font-size:17px;">${inT||'-'}</b><span>출근</span></div>
+        <div class="hs"><b style="font-size:17px;">${outT||'-'}</b><span>퇴근</span></div>
+      </div>
+      <div class="attend-btns">
+        ${!inT ? `<button class="btn primary" style="width:100%;" onclick="doCheckIn('${esc(name)}')">✅ 출근하기</button>` :
+          !outT ? `<button class="btn" style="width:100%;" onclick="doCheckOut('${esc(name)}')">🚪 퇴근하기</button>` :
+          `<div class="done-fold-badge">오늘 근무 완료</div>`}
+      </div>
+    </div>`;
+  }).join('') + '</div>';
+}
+
+async function doCheckIn(name){
+  try{
+    const r = await postApi({action:'checkIn', name});
+    if(r.ok){ loadAttendance(true); } else alert('❌ ' + (r.error||'실패'));
+  }catch(e){ alert('❌ 네트워크 오류: ' + e.message); }
+}
+async function doCheckOut(name){
+  try{
+    const r = await postApi({action:'checkOut', name});
+    if(r.ok){ loadAttendance(true); } else alert('❌ ' + (r.error||'실패'));
+  }catch(e){ alert('❌ 네트워크 오류: ' + e.message); }
+}
+
+/* ---------- 홈 달력 ---------- */
+let CAL_MONTH = new Date().getMonth();
+let CAL_YEAR = new Date().getFullYear();
+let CAL_SCHED = [];
+async function ensureCalSchedule(){
+  if(CAL_SCHED.length) return;
+  try{
+    const res = await fetch(`https://docs.google.com/spreadsheets/d/${SHEET_ID}/export?format=csv&gid=1108727449&_=`+Date.now(), {cache:'no-store'});
+    const text = await res.text();
+    const rows = parseCSV(text).filter(r => r.some(c => (c||'').trim() !== ''));
+    CAL_SCHED = parseScheduleRows(rows).prodObjs;
+  }catch(e){ CAL_SCHED = []; }
+}
+function calKey(d){ return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+function buildCalEvents(){
+  const map = {};
+  (typeof ROWS !== 'undefined' ? ROWS : []).forEach(r=>{
+    const d = parseDate(r['마감일']);
+    if(!d) return;
+    const k = calKey(d);
+    (map[k] = map[k]||[]).push({
+      type:'업무', label: r['세부 내용 및 완료 기준'] || r['업무명/과제'] || '업무', owner: r['담당자'],
+      color: r['상태']==='완료' ? 'var(--ok)' : isLate(r) ? 'var(--hold)' : 'var(--todo)'
+    });
+  });
+  CAL_SCHED.forEach(p=>{
+    const d = parseDate(p.expected);
+    if(!d) return;
+    const k = calKey(d);
+    (map[k]=map[k]||[]).push({type:'생산', label: p.name+(p.color?' · '+p.color:''), owner:'', color:'var(--wip)'});
+  });
+  return map;
+}
+async function renderCalendar(){
+  await ensureCalSchedule();
+  const events = buildCalEvents();
+  window.__CAL_EVENTS = events;
+  const first = new Date(CAL_YEAR, CAL_MONTH, 1);
+  const startDow = first.getDay();
+  const daysInMonth = new Date(CAL_YEAR, CAL_MONTH+1, 0).getDate();
+  const todayKey = calKey(new Date());
+  let cells = '';
+  for(let i=0;i<startDow;i++) cells += '<div class="cal-cell empty"></div>';
+  for(let day=1; day<=daysInMonth; day++){
+    const d = new Date(CAL_YEAR, CAL_MONTH, day);
+    const k = calKey(d);
+    const evs = events[k] || [];
+    const isToday = k === todayKey;
+    const dots = evs.slice(0,4).map(e=>`<span class="cal-dot" style="background:${e.color}"></span>`).join('');
+    cells += `<div class="cal-cell ${isToday?'is-today':''} ${evs.length?'has-ev':''}" onclick="openCalDay('${k}')">
+      <span class="cal-daynum">${day}</span>
+      <div class="cal-dots">${dots}</div>
+    </div>`;
+  }
+  const dows = ['일','월','화','수','목','금','토'];
+  const el = document.getElementById('calWrap');
+  if(!el) return;
+  el.innerHTML = `
+    <div class="cal-head">
+      <button class="cal-nav" onclick="calShift(-1)">‹</button>
+      <div class="cal-title">${CAL_YEAR}년 ${CAL_MONTH+1}월</div>
+      <button class="cal-nav" onclick="calShift(1)">›</button>
+    </div>
+    <div class="cal-grid cal-dow">${dows.map(d=>`<div>${d}</div>`).join('')}</div>
+    <div class="cal-grid">${cells}</div>
+  `;
+}
+function calShift(n){
+  CAL_MONTH += n;
+  if(CAL_MONTH<0){ CAL_MONTH=11; CAL_YEAR--; }
+  if(CAL_MONTH>11){ CAL_MONTH=0; CAL_YEAR++; }
+  renderCalendar();
+}
+function openCalDay(k){
+  const evs = (window.__CAL_EVENTS||{})[k] || [];
+  const [y,m,d] = k.split('-');
+  let html = `<span class="closeBtn" onclick="closeModal()">×</span><h2>📅 ${y}.${+m+1}.${d}</h2>`;
+  if(!evs.length) html += '<div class="loading">해당 날짜에 일정이 없습니다.</div>';
+  else html += '<div class="task-list">' + evs.map(e=>`<div class="pcard">
+      <div class="pcard-top"><span class="chip" style="background:${e.color}22;color:${e.color}">${e.type}</span>
+      <span class="pcard-title">${esc(e.label)}</span></div>
+      ${e.owner ? `<div class="sub" style="margin-top:4px;">담당: ${esc(e.owner)}</div>` : ''}
+    </div>`).join('') + '</div>';
+  document.getElementById('modalBody').innerHTML = html;
+  document.getElementById('overlay').classList.add('show');
 }
 
 async function loadHandling(ch, gid, title, desc){
@@ -1161,6 +1356,7 @@ async function loadTasks(manual){
     renderCards();
     render();
     renderHeroStats();
+    try{ renderCalendar(); }catch(e){}
   }catch(e){
     document.getElementById('content').innerHTML = '<div class="err">불러오기 실패: '+e.message+'<br>구글시트 공유設定(링크가 있는 모든 사용자 보기 가능)이 꺼져있을 수 있어요.</div>';
   }
