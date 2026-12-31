@@ -172,7 +172,7 @@
   .pov-head{display:flex;align-items:center;gap:12px;margin-bottom:12px;}
   .pov-head .p-avatar{width:40px;height:40px;font-size:15px;}
   .leave-card .pname{font-size:17.5px;font-weight:800;letter-spacing:-.2px;}
-  .leave-card .pstats{font-size:11px;color:var(--faint);font-weight:600;margin-top:1px;}
+  .leave-card .pstats{font-size:11px;color:var(--faint);font-weight:600;margin-top:2px;line-height:1.5;}
   .pov-stats{display:flex;justify-content:space-between;margin-top:14px;}
   .pov-stats .hs{text-align:center;flex:1;}
   .pov-stats .hs b{display:block;font-size:23px;font-weight:800;color:var(--text);letter-spacing:-.4px;}
@@ -840,7 +840,7 @@ function renderLeave(){
         <span class="p-avatar" style="background:${avatarColor(p['직원명'])}">${esc((p['직원명']||'?').slice(0,1))}</span>
         <div>
           <div class="pname">${esc(p['직원명'])}</div>
-          <div class="pstats">입사 ${esc(p['입사일']||'-')} · 근속 ${esc(p['근속연수']||'-')}</div>
+          <div class="pstats">입사 ${esc(p['입사일']||'-')}<br>근속 ${esc(p['근속연수']||'-')}</div>
         </div>
         <span class="chip ${over?'st-보류':'st-완료'}" style="margin-left:auto;">${esc(p['상태']||(over?'초과 사용':'정상'))}</span>
       </div>
